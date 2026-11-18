@@ -23,7 +23,7 @@ REM ============================================================================
 set "APP_NAME=SqlAccountSync"
 set "TASK_NAME=SqlAccountSync-SDK"
 set "EXE_NAME=SqlAccountSync.exe"
-set "REPO_URL=https://GitLab.com/JJasXS/multiDBSync.git"
+set "REPO_URL=https://gitlabsvr.oneclickclouds.com/softwaredevelopment/multiDBSync.git"
 set "GIT_BRANCH=sdk-conversion"
 set "CSPROJ=src\SqlAccountSync\SqlAccountSync.csproj"
 

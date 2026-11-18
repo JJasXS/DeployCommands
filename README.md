@@ -1,12 +1,13 @@
 # DeployCommands
 
-Double-click Windows deploy scripts for ProAcc projects. Each app folder has:
+Double-click Windows deploy scripts for ProAcc projects. Clones from **GitLab only**.
 
 | File | Source |
 |------|--------|
-| `deploy-*-github.cmd` | Clones from `https://github.com/JJasXS/<repo>.git` |
 | `deploy-*-gitlab.cmd` | Clones from `https://gitlabsvr.oneclickclouds.com/softwaredevelopment/<repo>.git` |
 | `validate-env.ps1` | Must sit next to the `.cmd` (Notepad `.env` gate) |
+
+For GitHub deploys use the separate **DeployCommands-Github** repo (`https://github.com/JJasXS/DeployCommands-Github`).
 
 ## How to run
 
@@ -20,12 +21,12 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 ## Client deploy notes
 
 - Keep `validate-env.ps1` in the **same folder** as the `.cmd` you run.
-- The PC needs network access and git HTTPS auth for the chosen remote (GitHub or GitLab). Use a cached credential, PAT, or signed-in Git Credential Manager.
-- **GitHub deploy scripts** clone private `JJasXS/*` repos; sign in to GitHub in Git Credential Manager on that PC first.
+- The PC needs network access and git HTTPS auth for GitLab. Use a cached credential, PAT, or signed-in Git Credential Manager.
 - .NET apps auto-install Git + the required SDK via winget when missing, and publish **self-contained** win-x64.
 - **eQuotation** auto-installs Git, Python 3.11, and NSSM via winget when missing (if winget fails for NSSM, install it manually and ensure `nssm` is on PATH).
 - **ABS_System** deploys branch `fix-from-old` (not `main`).
-- **SqlAccountSync** clones GitHub/GitLab repo `multiDBSync` (folder name differs), branch `master`, and requires `ASPNETCORE_URLS=http://0.0.0.0:5030` in `.env` so the Windows service binds to 5030.
+- **SqlAccountSync** clones GitLab repo `multiDBSync` (folder name differs), branch `master`, and requires `ASPNETCORE_URLS=http://0.0.0.0:5030` in `.env` so the Windows service binds to 5030.
+- **SqlAccountSync-SDK** clones branch `sdk-conversion` (see `SqlAccountSync-SDK\README.md`).
 - **StudentPortal** listens on **5000** (API and the built site together). Vite dev port **5173** is only for `run.ps1`. Needs the .NET 10 SDK and Node.js. Does not use tenant bootstrap keys.
 
 ## Projects
@@ -38,26 +39,8 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM |
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
 | `SqlAccountSync` | `SqlAccountSync` | 5030 | `master` | Repo `multiDBSync`; nested `src\SqlAccountSync\SqlAccountSync.csproj`; .NET 8 |
+| `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `sdk-conversion` | SDK live mode; see folder README |
 | `StudentPortal` | `StudentPortal` | 5000 | `main` | Music Tuition Portal; `MusicTuitionPortal.Api.exe`; .NET 10. Dev UI port 5173 is not the service |
-
-## Mirror GitHub → GitLab
-
-One folder per project under `mirror\`:
-
-```text
-mirror\ProAccScanner\push-github-to-gitlab.cmd
-mirror\autoEmailing\push-github-to-gitlab.cmd
-mirror\ABS_System\push-github-to-gitlab.cmd
-mirror\eQuotation\push-github-to-gitlab.cmd
-mirror\ApprovalPO\push-github-to-gitlab.cmd
-mirror\SqlAccountSync\push-github-to-gitlab.cmd
-mirror\StudentPortal\push-github-to-gitlab.cmd
-mirror\push-all-github-to-gitlab.cmd
-```
-
-Double-click a project script, or `push-all-github-to-gitlab.cmd` for every repo.  
-Uses `git clone --mirror` + `git push --mirror`.  
-**Warning:** `--mirror` makes GitLab an exact copy of GitHub (GitLab-only branches are deleted).
 
 ## Required `.env` keys
 
