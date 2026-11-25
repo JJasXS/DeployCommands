@@ -9,6 +9,8 @@ Double-click Windows deploy scripts for ProAcc projects. Clones from **GitLab on
 
 For GitHub deploys use the separate **DeployCommands-Github** repo (`https://github.com/JJasXS/DeployCommands-Github`).
 
+**AWS tenant setup (DynamoDB + Secrets Manager):** see [`docs/AWS-Tenant-Config-Guide.pdf`](docs/AWS-Tenant-Config-Guide.pdf) (source: [`docs/AWS-Tenant-Config-Guide.md`](docs/AWS-Tenant-Config-Guide.md)).
+
 ## How to run
 
 1. Double-click the `.cmd` (do **not** paste into PowerShell).
