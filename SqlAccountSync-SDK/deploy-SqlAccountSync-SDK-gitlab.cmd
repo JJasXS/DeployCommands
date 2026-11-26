@@ -78,7 +78,8 @@ echo   AWS_ACCESS_KEY_ID=...
 echo   AWS_SECRET_ACCESS_KEY=...
 echo   SDK_SECRET_ID=proacc/tenant/YOUR_TENANT/sdkConnections
 echo   ASPNETCORE_URLS=http://0.0.0.0:%HTTP_PORT%
-echo   APP_MODE=dev   ^(show OTP on login^)  or  APP_MODE=prod  ^(email OTP only^)
+echo   APP_MODE=prod  ^(email OTP only, use this on the server^)
+echo                  APP_MODE=dev shows the code on the login page to anyone
 echo.
 
 if exist "%APP_DIR%\.env" (
@@ -97,7 +98,7 @@ if exist "%APP_DIR%\.env" (
     echo AWS_SECRET_ACCESS_KEY=
     echo SDK_SECRET_ID=
     echo ASPNETCORE_URLS=http://0.0.0.0:5030
-    echo APP_MODE=dev
+    echo APP_MODE=prod
     echo AllowedHosts=mdbsync.oneclickclouds.com;localhost;127.0.0.1
     echo.
     echo # LAN IPs + PC name are auto-added to AllowedHosts at startup - do not hardcode 192.168.x.x
@@ -113,8 +114,8 @@ findstr /B /I /C:"APP_MODE=" "%ENV_PREP%" >nul 2>&1
 if errorlevel 1 (
   echo.>> "%ENV_PREP%"
   echo # Login OTP: APP_MODE=dev shows code on page; prod = email only>> "%ENV_PREP%"
-  echo APP_MODE=dev>> "%ENV_PREP%"
-  echo Added missing APP_MODE=dev to .env prefill
+  echo APP_MODE=prod>> "%ENV_PREP%"
+  echo Added missing APP_MODE=prod to .env prefill
 )
 
 notepad "%ENV_PREP%"
