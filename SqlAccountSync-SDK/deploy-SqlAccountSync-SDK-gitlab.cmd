@@ -29,6 +29,8 @@ set "CSPROJ=src\SqlAccountSync\SqlAccountSync.csproj"
 
 set "WORK_DIR=C:\Source\SqlAccountSync"
 set "APP_DIR=C:\Apps\SqlAccountSync\publish"
+set "STAGE_DIR=C:\Apps\SqlAccountSync\publish-new"
+set "OLD_DIR=C:\Apps\SqlAccountSync\publish-old"
 set "HTTP_PORT=5030"
 set "ENV_PREP=%TEMP%\SqlAccountSync-SDK.env.prepared"
 set "ENV_BACKUP=%TEMP%\SqlAccountSync-SDK.env.backup"
@@ -171,33 +173,23 @@ if errorlevel 1 (
   netsh advfirewall firewall add rule name="%FW_RULE_NAME%" dir=in action=allow protocol=TCP localport=%HTTP_PORT%
 )
 
-echo [1/10] Stop old Windows service ^(API mode^) if present...
-sc query "%APP_NAME%" >nul 2>&1
-if not errorlevel 1 (
-  sc stop "%APP_NAME%" >nul 2>&1
-  timeout /t 4 /nobreak >nul
-  sc config "%APP_NAME%" start= disabled >nul 2>&1
-  echo   Service %APP_NAME% stopped and disabled ^(SDK uses scheduled task instead^).
-)
-schtasks /End /TN "%TASK_NAME%" >nul 2>&1
-taskkill /F /IM "%EXE_NAME%" >nul 2>&1
-
-echo [2/10] Free port %HTTP_PORT%...
-for /f "tokens=5" %%P in ('netstat -ano ^| findstr ":%HTTP_PORT%" ^| findstr LISTENING') do (
-  echo   Ending PID %%P
-  taskkill /F /PID %%P >nul 2>&1
-)
-timeout /t 2 /nobreak >nul
-
-echo [3/10] Wipe old source / publish folders...
+REM Clone and publish first. The running app is only touched after the build succeeds.
+echo [1/10] Clear old build folders ^(running app is left alone^)...
 if exist "%WORK_DIR%" rmdir /s /q "%WORK_DIR%"
-if exist "%APP_DIR%" rmdir /s /q "%APP_DIR%"
-timeout /t 1 /nobreak >nul
+if exist "%STAGE_DIR%" rmdir /s /q "%STAGE_DIR%"
+if exist "%OLD_DIR%" rmdir /s /q "%OLD_DIR%"
+if exist "%WORK_DIR%" (
+  echo ERROR: could not clear %WORK_DIR%. Close anything using it and run again.
+  goto :fail
+)
+if exist "%STAGE_DIR%" (
+  echo ERROR: could not clear %STAGE_DIR%. Close anything using it and run again.
+  goto :fail
+)
 if not exist "C:\Source" mkdir "C:\Source"
 if not exist "C:\Apps\SqlAccountSync" mkdir "C:\Apps\SqlAccountSync"
-if not exist "%APP_DIR%" mkdir "%APP_DIR%"
 
-echo [4/10] Clone GitLab branch %GIT_BRANCH%...
+echo [2/10] Clone latest GitLab branch %GIT_BRANCH%...
 git clone --depth 1 -b %GIT_BRANCH% "%REPO_URL%" "%WORK_DIR%"
 if errorlevel 1 (
   echo ERROR: git clone failed. Push branch %GIT_BRANCH% to GitLab first.
@@ -207,20 +199,55 @@ if not exist "%WORK_DIR%\%CSPROJ%" (
   echo ERROR: clone missing %CSPROJ%
   goto :fail
 )
+echo Deploying this commit:
+git -C "%WORK_DIR%" log -1 --date=iso --format="  %%h  %%ad  %%s"
 
-echo [5/10] Publish self-contained win-x64...
+echo [3/10] Publish self-contained win-x64 to %STAGE_DIR%...
 pushd "%WORK_DIR%"
-"%DOTNET_EXE%" publish "%CSPROJ%" -c Release -r win-x64 --self-contained true -o "%APP_DIR%" /p:RazorCompileOnBuild=true
+"%DOTNET_EXE%" publish "%CSPROJ%" -c Release -r win-x64 --self-contained true -o "%STAGE_DIR%" /p:RazorCompileOnBuild=true
 if errorlevel 1 (
   popd
-  echo ERROR: dotnet publish failed.
+  echo ERROR: dotnet publish failed. The running app was not changed.
   goto :fail
 )
 popd
-if not exist "%APP_DIR%\%EXE_NAME%" (
-  echo ERROR: %EXE_NAME% missing after publish.
+if not exist "%STAGE_DIR%\%EXE_NAME%" (
+  echo ERROR: %EXE_NAME% missing after publish. The running app was not changed.
   goto :fail
 )
+
+echo [4/10] Stop the running app and old Windows service ^(API mode^) if present...
+sc query "%APP_NAME%" >nul 2>&1
+if not errorlevel 1 (
+  sc stop "%APP_NAME%" >nul 2>&1
+  timeout /t 4 /nobreak >nul
+  sc config "%APP_NAME%" start= disabled >nul 2>&1
+  echo   Service %APP_NAME% stopped and disabled ^(SDK uses scheduled task instead^).
+)
+schtasks /End /TN "%TASK_NAME%" >nul 2>&1
+taskkill /F /IM "%EXE_NAME%" >nul 2>&1
+echo   Freeing port %HTTP_PORT%...
+for /f "tokens=5" %%P in ('netstat -ano ^| findstr ":%HTTP_PORT%" ^| findstr LISTENING') do (
+  echo   Ending PID %%P
+  taskkill /F /PID %%P >nul 2>&1
+)
+timeout /t 2 /nobreak >nul
+
+echo [5/10] Swap in the new build...
+if exist "%APP_DIR%" ren "%APP_DIR%" "publish-old"
+if exist "%APP_DIR%" (
+  echo ERROR: could not move the old app folder, it is still in use.
+  schtasks /Run /TN "%TASK_NAME%" >nul 2>&1
+  goto :fail
+)
+ren "%STAGE_DIR%" "publish"
+if errorlevel 1 (
+  echo ERROR: could not move the new build into place. Restoring the old app.
+  ren "%OLD_DIR%" "publish"
+  schtasks /Run /TN "%TASK_NAME%" >nul 2>&1
+  goto :fail
+)
+if exist "%OLD_DIR%" rmdir /s /q "%OLD_DIR%"
 
 echo [6/10] Install .env...
 copy /Y "%ENV_PREP%" "%APP_DIR%\.env" >nul
