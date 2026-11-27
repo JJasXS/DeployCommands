@@ -16,7 +16,6 @@ REM   AWS_REGION
 REM   AWS_ACCESS_KEY_ID
 REM   AWS_SECRET_ACCESS_KEY
 REM Optional:
-REM   SDK_SECRET_ID=proacc/tenant/{TENANT}/sdkConnections
 REM   APP_MODE=dev|prod
 REM =============================================================================
 
@@ -76,7 +75,6 @@ echo   TENANT_BOOTSTRAP_API_URL=https://...execute-api.../proacc-tenant-config-a
 echo   AWS_REGION=ap-southeast-1
 echo   AWS_ACCESS_KEY_ID=...
 echo   AWS_SECRET_ACCESS_KEY=...
-echo   SDK_SECRET_ID=proacc/tenant/YOUR_TENANT/sdkConnections
 echo   ASPNETCORE_URLS=http://0.0.0.0:%HTTP_PORT%
 echo   APP_MODE=prod  ^(email OTP only, use this on the server^)
 echo                  APP_MODE=dev shows the code on the login page to anyone
@@ -96,7 +94,6 @@ if exist "%APP_DIR%\.env" (
     echo AWS_REGION=ap-southeast-1
     echo AWS_ACCESS_KEY_ID=
     echo AWS_SECRET_ACCESS_KEY=
-    echo SDK_SECRET_ID=
     echo ASPNETCORE_URLS=http://0.0.0.0:5030
     echo APP_MODE=prod
     echo AllowedHosts=mdbsync.oneclickclouds.com;localhost;127.0.0.1

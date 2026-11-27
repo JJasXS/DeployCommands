@@ -7,7 +7,7 @@ Double-click:
 
 What it does:
 
-1. Opens Notepad for `.env` (`TENANT_CODE`, AWS keys, bootstrap URL, optional `SDK_SECRET_ID`)
+1. Opens Notepad for `.env` (`TENANT_CODE`, AWS keys, bootstrap URL)
 2. Checks `SQLAcc.BizApp` COM registration
 3. Offers `aws login` if AWS CLI session expired
 4. Clones the latest **`sdk-conversion`** from GitLab, prints the commit being deployed, and publishes self-contained win-x64 to a staging folder. If this fails, the running app is left as it is
