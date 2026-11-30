@@ -25,6 +25,8 @@ set "GIT_BRANCH=main"
 
 set "WORK_DIR=C:\Deploy\eQuotation"
 set "APP_DIR=C:\Apps\eQuotation"
+set "DATA_KEEP=C:\Deploy\eQuotation-data-keep"
+set "DATA_FILES=*.db *.db-* *.sqlite3 *.sqlite3-* .flask_secret"
 set "FLASK_PORT=8880"
 set "PYTHON_TAG=3.11"
 set "FW_RULE_NAME=eQuote %FLASK_PORT%"
@@ -139,6 +141,14 @@ if errorlevel 1 (
   goto :fail
 )
 
+REM A server deploy is always production: APP=dev shows login codes to anyone who asks.
+powershell -NoProfile -Command "$p='%ENV_PREP%'; $l=@(Get-Content -LiteralPath $p | Where-Object { $_ -notmatch '^\s*(APP|FLASK_ENV|EQ_ENV|FLASK_DEBUG)\s*=' }) + 'APP=prod'; [IO.File]::WriteAllLines($p, [string[]]$l)"
+if errorlevel 1 (
+  echo ERROR: could not set APP=prod in the prepared .env.
+  goto :fail
+)
+echo APP=prod set. Development settings removed.
+
 copy /Y "%ENV_PREP%" "%ENV_BACKUP%" >nul
 copy /Y "%ENV_PREP%" "C:\Temp\eQuotation.env.backup" >nul
 echo Env saved. Starting deploy...
@@ -220,6 +230,15 @@ echo [4/12] Wipe old folders...
 for %%I in ("%WORK_DIR%\..") do set "WORK_PARENT=%%~fI"
 if not exist "%WORK_PARENT%" mkdir "%WORK_PARENT%"
 if exist "%WORK_DIR%" rmdir /s /q "%WORK_DIR%"
+REM Keep the app's own databases and session key; stop before wiping if they cannot be saved.
+if exist "%APP_DIR%\data" (
+  echo   Saving %APP_DIR%\data to %DATA_KEEP%
+  robocopy "%APP_DIR%\data" "%DATA_KEEP%" %DATA_FILES% /R:2 /W:2 /NFL /NDL /NJH /NJS /NP
+  if errorlevel 8 (
+    echo ERROR: could not save the data folder. Nothing was wiped.
+    goto :fail
+  )
+)
 if exist "%APP_DIR%" rmdir /s /q "%APP_DIR%"
 timeout /t 1 /nobreak >nul
 if not exist "%APP_DIR%" mkdir "%APP_DIR%"
@@ -255,6 +274,15 @@ if not exist "%APP_DIR%\main.py" (
 if not exist "%APP_DIR%\requirements.txt" (
   echo ERROR: requirements.txt missing after copy - abort.
   goto :fail
+)
+
+if exist "%DATA_KEEP%" (
+  echo   Restoring data folder...
+  robocopy "%DATA_KEEP%" "%APP_DIR%\data" %DATA_FILES% /R:2 /W:2 /NFL /NDL /NJH /NJS /NP
+  if errorlevel 8 (
+    echo ERROR: could not restore data. Your copy is in %DATA_KEEP%
+    goto :fail
+  )
 )
 
 echo [7/12] Install prepared .env...
@@ -342,12 +370,10 @@ if exist "%APP_DIR%\main.py" (echo main.py: OK) else (echo main.py: MISSING)
 if exist "%APP_DIR%\.env" (echo .env: OK) else (echo .env: MISSING)
 if exist "%APP_DIR%\.venv\Scripts\python.exe" (echo .venv: OK) else (echo .venv: MISSING)
 echo.
-echo Browser:  http://127.0.0.1:%FLASK_PORT%/
-echo API docs: http://127.0.0.1:%FLASK_PORT%/eq-sql-api/docs
+echo Sign in through your HTTPS address. Production does not allow sign-in over plain http.
 echo Logs:     %APP_DIR%\service-error.log
 echo Hotfix:  %APP_DIR%\deploy\windows\restart-equotation.cmd ^(no Admin after grant^)
 echo.
-start "" "http://127.0.0.1:%FLASK_PORT%/"
 echo Done. Press any key to close.
 pause
 endlocal

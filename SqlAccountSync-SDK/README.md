@@ -20,6 +20,18 @@ Prerequisite checklist: see `SqlAccountSync\docs\SDK_SETUP.md` in the multiDBSyn
 
 Requires **.NET 10 SDK** on the build host (MDB-T03). The script installs `Microsoft.DotNet.SDK.10` and `Microsoft.DotNet.AspNetCore.10` via winget when missing. Publish is self-contained win-x64.
 
+## One SQL Account SDK owner per PC (MDB-T06 / XR-T01)
+
+MultiDBSync SDK Live and eQuotation SDK mode both drive SQL Account through COM (`SQLAcc.BizApp`). Two SDK owners on one PC mean multiple `SQLACC.exe` clients.
+
+**Interim rule (until shared bridge XR-T01):**
+
+- Prefer: do **not** run eQuotation in **SDK mode** on a PC that runs MultiDBSync / SqlAccountSync-SDK.
+- Prefer: keep eQuotation on REST (or omit eQuotation) on MultiDBSync SDK hosts.
+- Prefer: do not deploy MultiDBSync SDK Live onto a PC whose eQuotation write provider is Sdk.
+
+**Remediation deferred (2026-11-30):** dual SDK left as-is until XR-T01 or an explicit owner choice. See multiDBSync `docs/MDB-T06_ONE_SDK_OWNER_PER_PC.md`.
+
 ## After reboot / AutoLogon (MDB-T02)
 
 SDK Live starts only after the SDK Windows user has an interactive session. For automatic recovery after reboot:

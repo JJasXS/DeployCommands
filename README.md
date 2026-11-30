@@ -29,6 +29,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 - **ABS_System** deploys branch `fix-from-old` (not `main`).
 - **SqlAccountSync** clones GitLab repo `multiDBSync` (folder name differs), branch `master`, and requires `ASPNETCORE_URLS=http://0.0.0.0:5030` in `.env` so the Windows service binds to 5030.
 - **SqlAccountSync-SDK** clones branch `sdk-conversion` (see `SqlAccountSync-SDK\README.md`).
+- **MDB-T06:** prefer one SDK owner per PC (see `SqlAccountSync-SDK\README.md` and `eQuotation\README.md`). Remediation deferred 2026-11-30 until XR-T01 or an explicit owner choice.
 - **StudentPortal** listens on **5000** (API and the built site together). Vite dev port **5173** is only for `run.ps1`. Needs the .NET 10 SDK and Node.js. Does not use tenant bootstrap keys.
 
 ## Projects
