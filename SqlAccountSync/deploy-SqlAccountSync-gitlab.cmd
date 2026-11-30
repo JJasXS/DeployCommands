@@ -141,30 +141,39 @@ if errorlevel 1 (
   echo Installing Git via winget...
   winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
 )
-where dotnet >nul 2>&1
-if errorlevel 1 (
-  echo Installing .NET SDK 8 via winget...
-  winget install --id Microsoft.DotNet.SDK.8 -e --source winget --accept-package-agreements --accept-source-agreements
-)
 set "PATH=%PATH%;%ProgramFiles%\Git\cmd;%ProgramFiles%\dotnet;%ProgramFiles(x86)%\dotnet"
 where git >nul 2>&1
 if errorlevel 1 (
   echo ERROR: Git still not in PATH. Open a new Admin CMD and retry.
   goto :fail
 )
-where dotnet >nul 2>&1
-if errorlevel 1 (
-  echo ERROR: dotnet still not in PATH. Open a new Admin CMD and retry.
-  goto :fail
-)
 REM Prefer real SDK exe (avoids a repo-local dotnet.cmd swallowing control).
 set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
 if not exist "%DOTNET_EXE%" set "DOTNET_EXE=%ProgramFiles(x86)%\dotnet\dotnet.exe"
+REM MDB-T03: require .NET 10 SDK + ASP.NET Core 10 runtime.
+"%DOTNET_EXE%" --list-sdks 2>nul | findstr /R "^10\." >nul
+if errorlevel 1 (
+  echo Installing .NET 10 SDK via winget ^(MDB-T03^)...
+  winget install --id Microsoft.DotNet.SDK.10 -e --source winget --accept-package-agreements --accept-source-agreements
+  set "PATH=%PATH%;%ProgramFiles%\dotnet;%ProgramFiles(x86)%\dotnet"
+  set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
+  if not exist "%DOTNET_EXE%" set "DOTNET_EXE=%ProgramFiles(x86)%\dotnet\dotnet.exe"
+)
+"%DOTNET_EXE%" --list-runtimes 2>nul | findstr /I "Microsoft.AspNetCore.App 10." >nul
+if errorlevel 1 (
+  echo Installing ASP.NET Core 10 Runtime via winget ^(MDB-T03^)...
+  winget install --id Microsoft.DotNet.AspNetCore.10 -e --source winget --accept-package-agreements --accept-source-agreements
+)
 if not exist "%DOTNET_EXE%" (
-  echo ERROR: dotnet.exe not found under Program Files.
+  echo ERROR: dotnet.exe not found under Program Files. Install .NET 10 SDK then retry.
   goto :fail
 )
-echo Using: %DOTNET_EXE%
+"%DOTNET_EXE%" --list-sdks 2>nul | findstr /R "^10\." >nul
+if errorlevel 1 (
+  echo ERROR: .NET 10 SDK not installed. Install Microsoft.DotNet.SDK.10 then retry.
+  goto :fail
+)
+echo Using: %DOTNET_EXE% ^(SDK 10.x / net10.0^)
 
 echo [0/10] Firewall allow inbound TCP %HTTP_PORT%...
 netsh advfirewall firewall show rule name="%FW_RULE_NAME%" >nul 2>&1

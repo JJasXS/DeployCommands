@@ -18,6 +18,8 @@ What it does:
 
 Prerequisite checklist: see `SqlAccountSync\docs\SDK_SETUP.md` in the multiDBSync repo.
 
+Requires **.NET 10 SDK** on the build host (MDB-T03). The script installs `Microsoft.DotNet.SDK.10` and `Microsoft.DotNet.AspNetCore.10` via winget when missing. Publish is self-contained win-x64.
+
 ## After reboot / AutoLogon (MDB-T02)
 
 SDK Live starts only after the SDK Windows user has an interactive session. For automatic recovery after reboot:

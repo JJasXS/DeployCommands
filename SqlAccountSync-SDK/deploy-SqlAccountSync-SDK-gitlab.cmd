@@ -153,17 +153,34 @@ where git >nul 2>&1
 if errorlevel 1 (
   winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
 )
-where dotnet >nul 2>&1
-if errorlevel 1 (
-  winget install --id Microsoft.DotNet.SDK.8 -e --source winget --accept-package-agreements --accept-source-agreements
-)
 set "PATH=%PATH%;%ProgramFiles%\Git\cmd;%ProgramFiles%\dotnet;%ProgramFiles(x86)%\dotnet"
 set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
 if not exist "%DOTNET_EXE%" set "DOTNET_EXE=%ProgramFiles(x86)%\dotnet\dotnet.exe"
+REM MDB-T03: build/publish needs .NET 10 SDK. Self-contained publish embeds the runtime in the app;
+REM also ensure ASP.NET Core 10 runtime is present for diagnostics / non-SC tools.
+"%DOTNET_EXE%" --list-sdks 2>nul | findstr /R "^10\." >nul
+if errorlevel 1 (
+  echo Installing .NET 10 SDK via winget ^(MDB-T03^)...
+  winget install --id Microsoft.DotNet.SDK.10 -e --source winget --accept-package-agreements --accept-source-agreements
+  set "PATH=%PATH%;%ProgramFiles%\dotnet;%ProgramFiles(x86)%\dotnet"
+  set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
+  if not exist "%DOTNET_EXE%" set "DOTNET_EXE=%ProgramFiles(x86)%\dotnet\dotnet.exe"
+)
+"%DOTNET_EXE%" --list-runtimes 2>nul | findstr /I "Microsoft.AspNetCore.App 10." >nul
+if errorlevel 1 (
+  echo Installing ASP.NET Core 10 Runtime via winget ^(MDB-T03^)...
+  winget install --id Microsoft.DotNet.AspNetCore.10 -e --source winget --accept-package-agreements --accept-source-agreements
+)
 if not exist "%DOTNET_EXE%" (
-  echo ERROR: dotnet.exe not found.
+  echo ERROR: dotnet.exe not found. Install .NET 10 SDK then retry.
   goto :fail
 )
+"%DOTNET_EXE%" --list-sdks 2>nul | findstr /R "^10\." >nul
+if errorlevel 1 (
+  echo ERROR: .NET 10 SDK not installed. Install Microsoft.DotNet.SDK.10 then retry.
+  goto :fail
+)
+echo Using: %DOTNET_EXE% ^(need SDK 10.x for net10.0-windows^)
 
 echo [0/10] Firewall allow inbound TCP %HTTP_PORT%...
 netsh advfirewall firewall show rule name="%FW_RULE_NAME%" >nul 2>&1
