@@ -26,7 +26,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 - The PC needs network access and git HTTPS auth for GitLab. Use a cached credential, PAT, or signed-in Git Credential Manager.
 - .NET apps auto-install Git + the required SDK via winget when missing, and publish **self-contained** win-x64.
 - **eQuotation** auto-installs Git, Python 3.11, and NSSM via winget when missing (if winget fails for NSSM, install it manually and ensure `nssm` is on PATH).
-- **ABS_System** deploys branch `fix-from-old` (not `main`).
+- **ABS_System** deploys branch `main`.
 - **SqlAccountSync** clones GitLab repo `multiDBSync` (folder name differs), branch `master`, and requires `ASPNETCORE_URLS=http://0.0.0.0:5030` in `.env` so the Windows service binds to 5030.
 - **SqlAccountSync-SDK** clones branch `sdk-conversion` (see `SqlAccountSync-SDK\README.md`).
 - **MDB-T06:** prefer one SDK owner per PC (see `SqlAccountSync-SDK\README.md` and `eQuotation\README.md`). Remediation deferred 2026-11-30 until XR-T01 or an explicit owner choice.
@@ -37,7 +37,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | Folder | Service | Port | Branch | Notes |
 |--------|---------|------|--------|-------|
 | `ProAccScanner` | `ProAccScanner` | 8443 | `main` | eScan / `FirebirdWeb.exe` |
-| `ABS_System` | `ABS_System` | 8080 | `fix-from-old` | e-Booking |
+| `ABS_System` | `ABS_System` | 8080 | `main` | e-Booking |
 | `ApprovalPO` | `ApprovalPO` | 2095 / 2096 | `main` | Needs `FIREBIRD_PASSWORD`; HTTP 2095 primary |
 | `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM |
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |

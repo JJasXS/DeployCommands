@@ -21,7 +21,7 @@ set "APP_NAME=ABS_System"
 set "EXE_NAME=ABS_System.exe"
 REM SSH form (often blocked on port 22): git@gitlabsvr.oneclickclouds.com:softwaredevelopment/ABS_System.git
 set "REPO_URL=https://gitlabsvr.oneclickclouds.com/softwaredevelopment/ABS_System.git"
-set "GIT_BRANCH=fix-from-old"
+set "GIT_BRANCH=main"
 set "CSPROJ=ABS_System.csproj"
 
 set "WORK_DIR=C:\ABS_System"
@@ -94,10 +94,14 @@ if exist "%APP_DIR%\.env" (
   (
     echo # ABS System / e-Booking - tenant API URL no longer defaults in appsettings.json
     echo TENANT_CODE=
+    echo TENANT_NAME=
     echo TENANT_BOOTSTRAP_API_URL=
     echo AWS_REGION=ap-southeast-1
     echo AWS_ACCESS_KEY_ID=
     echo AWS_SECRET_ACCESS_KEY=
+    echo # Optional Local Safe Mode Firebird login:
+    echo # Firebird__User=SYSDBA
+    echo # Firebird__Password=
   ) > "%ENV_PREP%"
   echo Prefill: new template created
 )
