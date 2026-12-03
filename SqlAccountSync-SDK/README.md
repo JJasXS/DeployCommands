@@ -10,7 +10,7 @@ What it does:
 1. Opens Notepad for `.env` (`TENANT_CODE`, AWS keys, bootstrap URL)
 2. Checks `SQLAcc.BizApp` COM registration
 3. Offers `aws login` if AWS CLI session expired
-4. Clones the latest **`sdk-conversion`** from GitLab, prints the commit being deployed, and publishes self-contained win-x64 to a staging folder. If this fails, the running app is left as it is
+4. Clones the latest **`master`** from GitLab (ahead of `sdk-conversion`; includes YHang Balance Sheet Date-To-only), prints the commit being deployed, and publishes self-contained win-x64 to a staging folder. If this fails, the running app is left as it is
 5. Stops the running app and disables the old **SqlAccountSync** Windows service (API mode)
 6. Swaps the new build into `C:\Apps\SqlAccountSync\publish`
 7. Creates scheduled task **SqlAccountSync-SDK** — At log on, highest privileges, restart on failure

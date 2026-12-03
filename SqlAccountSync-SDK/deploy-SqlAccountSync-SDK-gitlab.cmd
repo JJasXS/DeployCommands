@@ -3,7 +3,8 @@ setlocal EnableExtensions EnableDelayedExpansion
 title SqlAccountSync SDK Deploy (GitLab)
 
 REM =============================================================================
-REM SqlAccountSync SDK Live -- deploy from GitLab branch sdk-conversion
+REM SqlAccountSync SDK Live -- deploy from GitLab branch master
+REM (master is ahead of sdk-conversion and includes YHang Balance Sheet Date-To-only fix)
 REM Double-click OK -- auto-elevates. Collects .env FIRST (Notepad), then deploy.
 REM
 REM Runs as a Scheduled Task at user logon (NOT LocalSystem service) so SQL
@@ -23,7 +24,7 @@ set "APP_NAME=SqlAccountSync"
 set "TASK_NAME=SqlAccountSync-SDK"
 set "EXE_NAME=SqlAccountSync.exe"
 set "REPO_URL=https://gitlabsvr.oneclickclouds.com/softwaredevelopment/multiDBSync.git"
-set "GIT_BRANCH=sdk-conversion"
+set "GIT_BRANCH=master"
 set "CSPROJ=src\SqlAccountSync\SqlAccountSync.csproj"
 
 set "WORK_DIR=C:\Source\SqlAccountSync"
@@ -35,6 +36,7 @@ set "ENV_PREP=%TEMP%\SqlAccountSync-SDK.env.prepared"
 set "ENV_BACKUP=%TEMP%\SqlAccountSync-SDK.env.backup"
 set "FW_RULE_NAME=SqlAccountSync %HTTP_PORT%"
 set "TASK_XML=%TEMP%\SqlAccountSync-SDK-task.xml"
+set "DEPLOYED_COMMIT="
 
 REM --- Auto-elevate ---
 net session >nul 2>&1
@@ -204,8 +206,8 @@ if exist "%STAGE_DIR%" (
 if not exist "C:\Source" mkdir "C:\Source"
 if not exist "C:\Apps\SqlAccountSync" mkdir "C:\Apps\SqlAccountSync"
 
-echo [2/10] Clone latest GitLab branch %GIT_BRANCH%...
-git clone --depth 1 -b %GIT_BRANCH% "%REPO_URL%" "%WORK_DIR%"
+echo [2/10] Clone latest GitLab branch %GIT_BRANCH% ^(fresh tip, not a local pull^)...
+git clone --depth 1 --single-branch -b %GIT_BRANCH% "%REPO_URL%" "%WORK_DIR%"
 if errorlevel 1 (
   echo ERROR: git clone failed. Push branch %GIT_BRANCH% to GitLab first.
   goto :fail
@@ -214,12 +216,21 @@ if not exist "%WORK_DIR%\%CSPROJ%" (
   echo ERROR: clone missing %CSPROJ%
   goto :fail
 )
+for /f "usebackq delims=" %%H in (`git -C "%WORK_DIR%" rev-parse --short HEAD`) do set "DEPLOYED_COMMIT=%%H"
 echo Deploying this commit:
 git -C "%WORK_DIR%" log -1 --date=iso --format="  %%h  %%ad  %%s"
 
 echo [3/10] Publish self-contained win-x64 to %STAGE_DIR%...
 pushd "%WORK_DIR%"
-"%DOTNET_EXE%" publish "%CSPROJ%" -c Release -r win-x64 --self-contained true -o "%STAGE_DIR%" /p:RazorCompileOnBuild=true
+if exist "src\SqlAccountSync\bin" rmdir /s /q "src\SqlAccountSync\bin"
+if exist "src\SqlAccountSync\obj" rmdir /s /q "src\SqlAccountSync\obj"
+"%DOTNET_EXE%" restore "%CSPROJ%" --force
+if errorlevel 1 (
+  popd
+  echo ERROR: dotnet restore failed. The running app was not changed.
+  goto :fail
+)
+"%DOTNET_EXE%" publish "%CSPROJ%" -c Release -r win-x64 --self-contained true --force -o "%STAGE_DIR%" /p:RazorCompileOnBuild=true /p:BuildProjectReferences=true
 if errorlevel 1 (
   popd
   echo ERROR: dotnet publish failed. The running app was not changed.
@@ -230,6 +241,12 @@ if not exist "%STAGE_DIR%\%EXE_NAME%" (
   echo ERROR: %EXE_NAME% missing after publish. The running app was not changed.
   goto :fail
 )
+(
+  echo branch=%GIT_BRANCH%
+  echo commit=%DEPLOYED_COMMIT%
+  echo deployed_utc=%DATE% %TIME%
+  echo script=%~f0
+) > "%STAGE_DIR%\DEPLOYED_COMMIT.txt"
 
 echo [4/10] Stop the running app and old Windows service ^(API mode^) if present...
 sc query "%APP_NAME%" >nul 2>&1
@@ -266,6 +283,10 @@ if exist "%OLD_DIR%" rmdir /s /q "%OLD_DIR%"
 
 echo [6/10] Install .env...
 copy /Y "%ENV_PREP%" "%APP_DIR%\.env" >nul
+if not exist "%APP_DIR%\DEPLOYED_COMMIT.txt" (
+  echo ERROR: DEPLOYED_COMMIT.txt missing after swap - publish folder may be stale.
+  goto :fail
+)
 
 echo [7/10] Register scheduled task %TASK_NAME% ^(At log on, highest privileges^)...
 schtasks /Delete /TN "%TASK_NAME%" /F >nul 2>&1
@@ -305,11 +326,15 @@ echo.
 tasklist | findstr /I "%EXE_NAME%"
 echo.
 echo Listening on %HTTP_PORT%:
-netstat -ano | findstr ":%HTTP_PORT%"
+netstat -ano | findstr ":%HTTP_PORT%" | findstr LISTENING
+echo.
+echo Deployed commit file:
+type "%APP_DIR%\DEPLOYED_COMMIT.txt"
 echo.
 powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:%HTTP_PORT%/health).Content } catch { $_.Exception.Message }"
 echo.
 echo Browser (this PC): http://127.0.0.1:%HTTP_PORT%/
+echo Balance Sheet should show Date To only ^(no Date From^) after this master deploy.
 echo.
 echo ========== LAN access (other PCs on same network) ==========
 powershell -NoProfile -Command "$port=%HTTP_PORT%; $ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -ExpandProperty IPAddress -Unique; if (-not $ips) { Write-Host '  (no LAN IPv4 found)' }; foreach ($ip in $ips) { Write-Host ('  Server IP : ' + $ip); Write-Host ('  LAN URL   : http://{0}:{1}/Login' -f $ip, $port) }; Write-Host ('  PC name   : ' + $env:COMPUTERNAME); Write-Host ('  Name URL  : http://{0}:{1}/Login' -f $env:COMPUTERNAME, $port)"
