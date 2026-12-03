@@ -64,4 +64,4 @@ autoEmailing requires `TENANT_CODE` and `TENANT_BOOTSTRAP_API_URL` (AWS keys and
 
 `TenantBootstrap__AwsApiBaseUrl` is accepted instead of `TENANT_BOOTSTRAP_API_URL` if you prefer the .NET env naming.
 
-StudentPortal uses its own keys: `ASPNETCORE_URLS` (`http://0.0.0.0:5000`), `VITE_API_URL` (`http://127.0.0.1:5000/api`), `DatabaseProvider`, `SqlAccount__DatabasePath`, `SqlAccount__DbUser`, `SqlAccount__DbPassword`, and `Jwt__Secret`.
+StudentPortal uses its own keys: `ASPNETCORE_URLS` (`http://0.0.0.0:5000`), `VITE_API_URL` (`/api` same-origin — required for Cloudflare/public hosts), `DatabaseProvider`, `SqlAccount__DatabasePath`, `SqlAccount__DbUser`, `SqlAccount__DbPassword`, and `Jwt__Secret`.

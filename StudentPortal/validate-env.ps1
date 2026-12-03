@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [string]$Path
 )
@@ -50,8 +50,21 @@ if ($map["ASPNETCORE_URLS"] -notmatch ":5000\b") {
     exit 1
 }
 
-if ($map["VITE_API_URL"] -notmatch ":5000/") {
-    Write-Host "ERROR: VITE_API_URL must point at the API on port 5000."
+# Public sites (Cloudflare etc.) must use same-origin /api — never 127.0.0.1,
+# or browsers call the client's localhost and show Axios "Network Error".
+$viteApi = $map["VITE_API_URL"].Trim().TrimEnd('/')
+$viteApiOk =
+    ($viteApi -eq "/api") -or
+    ($viteApi -match "^https?://.+?/api$")
+if (-not $viteApiOk) {
+    Write-Host "ERROR: VITE_API_URL must be /api or an absolute URL ending in /api."
+    Write-Host "  For portal behind Cloudflare use: VITE_API_URL=/api"
+    Write-Host "  Current: $($map['VITE_API_URL'])"
+    exit 1
+}
+if ($viteApi -match "127\.0\.0\.1|localhost") {
+    Write-Host "ERROR: VITE_API_URL must not use localhost/127.0.0.1 — that breaks public users."
+    Write-Host "  Use: VITE_API_URL=/api"
     Write-Host "  Current: $($map['VITE_API_URL'])"
     exit 1
 }

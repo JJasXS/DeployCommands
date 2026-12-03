@@ -12,7 +12,8 @@ REM   5173  Vite dev page only (run.ps1). Not used by this service.
 REM
 REM Required .env keys:
 REM   ASPNETCORE_URLS=http://0.0.0.0:5000
-REM   VITE_API_URL=http://127.0.0.1:5000/api
+REM   VITE_API_URL=/api
+REM     (same-origin; required for Cloudflare/public hosts — do NOT use 127.0.0.1)
 REM   DatabaseProvider=Firebird
 REM   SqlAccount__DatabasePath
 REM   SqlAccount__DbUser
@@ -78,12 +79,13 @@ REM ============================================================================
 echo ========== STEP 0 / ENV ==========
 echo Fill these values, Save, then CLOSE Notepad:
 echo   ASPNETCORE_URLS=http://0.0.0.0:5000
-echo   VITE_API_URL=http://127.0.0.1:5000/api
+echo   VITE_API_URL=/api
 echo   SqlAccount__DatabasePath=C:\eStream\SQLAccounting\DB\PORTAL.FDB
 echo   SqlAccount__DbPassword=...
 echo   Jwt__Secret=...
 echo.
-echo Site after deploy: http://127.0.0.1:5000/
+echo Site after deploy: http://127.0.0.1:5000/  ^(public: use Cloudflare to this host^)
+echo VITE_API_URL must be /api so browsers call the public host, not localhost.
 echo Swagger is off on the service. The page and /api are on port 5000.
 echo.
 
@@ -98,11 +100,11 @@ if exist "%APP_DIR%\.env" (
     echo # Music Tuition Portal - service listens on port 5000
     echo ASPNETCORE_ENVIRONMENT=Production
     echo ASPNETCORE_URLS=http://0.0.0.0:5000
-    echo VITE_API_URL=http://127.0.0.1:5000/api
+    echo VITE_API_URL=/api
     echo VITE_APP_NAME=Harmony Music Center
     echo VITE_CENTRE_NAME=Harmony Music Center
     echo CentreName=Harmony Music Center
-    echo Cors__AllowedOrigins=http://127.0.0.1:5000,http://localhost:5000
+    echo Cors__AllowedOrigins=https://portal.estellamusic.com,http://127.0.0.1:5000,http://localhost:5000
     echo DatabaseProvider=Firebird
     echo SqlAccount__DatabasePath=C:\eStream\SQLAccounting\DB\PORTAL.FDB
     echo SqlAccount__DbUser=SYSDBA
@@ -113,9 +115,9 @@ if exist "%APP_DIR%\.env" (
     echo Jwt__ExpiryHours=24
     echo Auth__BypassOtp=true
     echo Billplz__Sandbox=true
-    echo Billplz__CallbackUrl=http://127.0.0.1:5000/api/payments/billplz/callback
-    echo Billplz__RedirectUrl=http://127.0.0.1:5000/api/payments/billplz/redirect
-    echo Billplz__FrontendReturnUrl=http://127.0.0.1:5000/parent/invoices
+    echo Billplz__CallbackUrl=https://portal.estellamusic.com/api/payments/billplz/callback
+    echo Billplz__RedirectUrl=https://portal.estellamusic.com/api/payments/billplz/redirect
+    echo Billplz__FrontendReturnUrl=https://portal.estellamusic.com/parent/invoices
   ) > "%ENV_PREP%"
   echo Created a blank .env template.
 )
