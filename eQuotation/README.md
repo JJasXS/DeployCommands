@@ -7,6 +7,8 @@ Double-click:
 
 Uses `validate-env.ps1` in this folder for the Notepad `.env` gate. Service name: **ProAcc_eQuotation** (port **8880**).
 
+**Includes Approval** at `/approval` (Purchase / Sales / Goods Receiving / Delivery Orders). Company databases are under **Settings** (`/admin/pricing-priority-rules`). If an old `ApprovalPO` Windows service is still running, stop it with `..\retire-ApprovalPO.cmd`.
+
 ## One SQL Account SDK owner per PC (MDB-T06 / XR-T01)
 
 eQuotation can run quotation writes in **SDK mode** (COM / `SQLAcc.BizApp`). MultiDBSync (SqlAccountSync SDK Live) also owns the SQL Account SDK on its host.

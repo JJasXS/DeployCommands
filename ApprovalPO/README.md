@@ -1,6 +1,11 @@
 # ApprovalPO deploy (retired)
 
-This app is retired. Approvals live in **eQuotation** at `/approval`.
+Do **not** deploy ApprovalPO. Approvals live in **eQuotation** at `/approval`.
 
-Rollback scripts: `..\\_retired\ApprovalPO\`  
-Stop the old Windows service: `..\retire-ApprovalPO.cmd`
+| Action | Script |
+|--------|--------|
+| Deploy approvals | `..\eQuotation\deploy-eQuotation-gitlab.cmd` |
+| Stop old ApprovalPO service | `..\retire-ApprovalPO.cmd` |
+| Emergency rollback only | `..\_retired\ApprovalPO\` |
+
+`deploy-ApprovalPO-gitlab.cmd` in this folder only prints this message and exits.

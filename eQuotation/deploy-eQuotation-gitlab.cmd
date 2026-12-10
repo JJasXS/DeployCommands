@@ -201,7 +201,7 @@ if errorlevel 1 (
   goto :fail
 )
 
-echo [0/12] Firewall allow inbound TCP %FLASK_PORT%...
+echo [0/13] Firewall allow inbound TCP %FLASK_PORT%...
 netsh advfirewall firewall show rule name="%FW_RULE_NAME%" >nul 2>&1
 if errorlevel 1 (
   netsh advfirewall firewall add rule name="%FW_RULE_NAME%" dir=in action=allow protocol=TCP localport=%FLASK_PORT%
@@ -209,7 +209,7 @@ if errorlevel 1 (
   echo   Rule already exists: %FW_RULE_NAME%
 )
 
-echo [1/12] Stop / remove old service...
+echo [1/13] Stop / remove old service...
 sc query "%APP_NAME%" >nul 2>&1
 if not errorlevel 1 (
   sc stop "%APP_NAME%" >nul 2>&1
@@ -220,17 +220,17 @@ nssm remove "%APP_NAME%" confirm >nul 2>&1
 sc delete "%APP_NAME%" >nul 2>&1
 timeout /t 2 /nobreak >nul
 
-echo [2/12] Free port %FLASK_PORT%...
+echo [2/13] Free port %FLASK_PORT%...
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr ":%FLASK_PORT%" ^| findstr LISTENING') do (
   echo   Ending PID %%P
   taskkill /F /PID %%P >nul 2>&1
 )
 timeout /t 2 /nobreak >nul
 
-echo [3/12] Keep prepared .env backup...
+echo [3/13] Keep prepared .env backup...
 echo   Using %ENV_PREP%
 
-echo [4/12] Wipe old folders...
+echo [4/13] Wipe old folders...
 for %%I in ("%WORK_DIR%\..") do set "WORK_PARENT=%%~fI"
 if not exist "%WORK_PARENT%" mkdir "%WORK_PARENT%"
 if exist "%WORK_DIR%" rmdir /s /q "%WORK_DIR%"
@@ -247,7 +247,7 @@ if exist "%APP_DIR%" rmdir /s /q "%APP_DIR%"
 timeout /t 1 /nobreak >nul
 if not exist "%APP_DIR%" mkdir "%APP_DIR%"
 
-echo [5/12] Clone GitLab...
+echo [5/13] Clone GitLab...
 echo   URL: %REPO_URL%
 set "GIT_BRANCH_ARG="
 if defined GIT_BRANCH set "GIT_BRANCH_ARG=-b %GIT_BRANCH%"
@@ -265,7 +265,7 @@ if not exist "%WORK_DIR%\deploy\windows\copy-runtime-tree.cmd" (
   goto :fail
 )
 
-echo [6/12] Copy runtime tree...
+echo [6/13] Copy runtime tree...
 call "%WORK_DIR%\deploy\windows\copy-runtime-tree.cmd" "%WORK_DIR%" "%APP_DIR%"
 if errorlevel 1 (
   echo ERROR: copy-runtime-tree failed.
@@ -289,14 +289,14 @@ if exist "%DATA_KEEP%" (
   )
 )
 
-echo [7/12] Install prepared .env...
+echo [7/13] Install prepared .env...
 copy /Y "%ENV_PREP%" "%APP_DIR%\.env" >nul
 if not exist "%APP_DIR%\.env" (
   echo ERROR: failed to write %APP_DIR%\.env
   goto :fail
 )
 
-echo [8/12] Python venv + pip...
+echo [8/13] Python venv + pip...
 pushd "%APP_DIR%"
 py -%PYTHON_TAG% -m venv .venv
 if not exist ".venv\Scripts\python.exe" (
@@ -320,7 +320,7 @@ if errorlevel 1 (
 )
 popd
 
-echo [9/12] service-env for port/host...
+echo [9/13] service-env for port/host...
 (
   echo set FLASK_HOST=0.0.0.0
   echo set FLASK_PORT=%FLASK_PORT%
@@ -330,7 +330,7 @@ if exist "%APP_DIR%\deploy\windows\service-runner.cmd" (
   copy /Y "%APP_DIR%\deploy\windows\service-runner.cmd" "%APP_DIR%\service-runner.cmd" >nul
 )
 
-echo [10/12] NSSM install...
+echo [10/13] NSSM install...
 nssm install "%APP_NAME%" "%APP_DIR%\.venv\Scripts\python.exe" "%APP_DIR%\main.py"
 if errorlevel 1 (
   echo ERROR: nssm install failed.
@@ -375,6 +375,9 @@ if exist "%APP_DIR%\.env" (echo .env: OK) else (echo .env: MISSING)
 if exist "%APP_DIR%\.venv\Scripts\python.exe" (echo .venv: OK) else (echo .venv: MISSING)
 echo.
 echo Sign in through your HTTPS address. Production does not allow sign-in over plain http.
+echo Approval: http://localhost:%FLASK_PORT%/approval  ^(Purchase / Sales / Receiving / Delivery^)
+echo Databases / Settings: http://localhost:%FLASK_PORT%/admin/pricing-priority-rules
+echo If old ApprovalPO service is still installed, run DeployCommands\retire-ApprovalPO.cmd
 echo Logs:     %APP_DIR%\service-error.log
 echo Hotfix:  %APP_DIR%\deploy\windows\restart-equotation.cmd ^(no Admin after grant^)
 echo.
