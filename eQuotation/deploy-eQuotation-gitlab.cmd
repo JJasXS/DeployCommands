@@ -82,9 +82,10 @@ echo   TENANT_BOOTSTRAP_API_URL=https://...execute-api.../proacc-tenant-config-a
 echo   AWS_REGION=ap-southeast-1
 echo   AWS_ACCESS_KEY_ID=...
 echo   AWS_SECRET_ACCESS_KEY=...
+echo   PUBLIC_SITE_NAME=your-site-name  ^(→ https://your-site-name.oneclickclouds.com^)
 echo   SQLACC_SDK_* + WRITE_PROVIDER=Sdk  (local COM; set SQLACC_SDK_PASSWORD)
 echo.
-echo Tip: AWS keys are usually the same for every client; only TENANT_CODE / company FDB change.
+echo Tip: AWS keys are usually the same for every client; TENANT_CODE / PUBLIC_SITE_NAME / FDB change.
 echo.
 
 if exist "%APP_DIR%\.env" (
@@ -107,6 +108,10 @@ if exist "%APP_DIR%\.env" (
     echo.
     echo # Firebird path/user/password: Dynamo database.* + dbPasswordSecretRef ^(not .env^)
     echo # SDK login: SM proacc/tenant/{TENANT}/sdkConnections
+    echo.
+    echo # Public hostname label for supplier RFQ emails ^(equotehub → https://equotehub.oneclickclouds.com^)
+    echo PUBLIC_SITE_NAME=your-site-name
+    echo # Or full URL instead: SUPPLIER_PORTAL_BASE_URL=https://your-site-name.oneclickclouds.com
     echo.
     echo # SQL Account COM SDK feature flags
     echo SQL_ACCOUNTING_WRITE_PROVIDER=Sdk

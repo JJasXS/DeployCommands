@@ -9,6 +9,8 @@ Uses `validate-env.ps1` in this folder for the Notepad `.env` gate. Service name
 
 **Includes Approval** at `/approval` (Purchase / Sales / Goods Receiving / Delivery Orders). Company databases are under **Settings** (`/admin/pricing-priority-rules`). If an old `ApprovalPO` Windows service is still running, stop it with `..\retire-ApprovalPO.cmd`.
 
+Set **`PUBLIC_SITE_NAME`** in `.env` to the Cloudflare / oneclickclouds subdomain label for that client (e.g. `equotehub` → `https://equotehub.oneclickclouds.com` for supplier RFQ emails). Or set full `SUPPLIER_PORTAL_BASE_URL` instead.
+
 ## One SQL Account SDK owner per PC (MDB-T06 / XR-T01)
 
 eQuotation can run quotation writes in **SDK mode** (COM / `SQLAcc.BizApp`). MultiDBSync (SqlAccountSync SDK Live) also owns the SQL Account SDK on its host.
