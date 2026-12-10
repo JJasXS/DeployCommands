@@ -40,4 +40,5 @@ echo.
 echo Done. Use eQuotation Approval: http://localhost:8880/approval
 echo Rollback scripts ^(if needed^): DeployCommands\_retired\ApprovalPO\
 echo.
+if /I "%APPROVALPO_RETIRE_NOPAUSE%"=="1" goto :eof
 pause

@@ -125,6 +125,8 @@ if exist "%APP_DIR%\.env" (
     echo SQLACC_SDK_PR_CUD_ENABLED=true
     echo SQLACC_SDK_PO_CUD_ENABLED=true
     echo SQLACC_SDK_JO_CUD_ENABLED=true
+    echo SQLACC_SDK_GR_CUD_ENABLED=true
+    echo SQLACC_SDK_DO_CUD_ENABLED=true
     echo SQLACC_SDK_ALLOW_LIVE_COM=true
   ) > "%ENV_PREP%"
   echo Prefill: new template created
