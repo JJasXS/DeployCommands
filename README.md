@@ -38,8 +38,8 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 |--------|---------|------|--------|-------|
 | `ProAccScanner` | `ProAccScanner` | 8443 | `main` | eScan / `FirebirdWeb.exe` |
 | `ABS_System` | `ABS_System` | 8080 | `main` | e-Booking |
-| `ApprovalPO` | `ApprovalPO` | 2095 / 2096 | `main` | Needs `FIREBIRD_PASSWORD`; HTTP 2095 primary |
-| `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM |
+| `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM; **includes Approval** at `/approval` |
+| ~~`ApprovalPO`~~ | retired | — | — | Moved into eQuotation. Rollback scripts under `_retired\ApprovalPO\`. Run `retire-ApprovalPO.cmd` to stop the old service. |
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
 | `SqlAccountSync` | `SqlAccountSync` | 5030 | `master` | Repo `multiDBSync`; nested `src\SqlAccountSync\SqlAccountSync.csproj`; .NET 8 |
 | `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live mode; see folder README |
@@ -57,8 +57,6 @@ Most apps also need:
 - `AWS_REGION`
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
-
-ApprovalPO also needs `FIREBIRD_PASSWORD`.
 
 autoEmailing requires `TENANT_CODE` and `TENANT_BOOTSTRAP_API_URL` (AWS keys and schedule optional).
 
