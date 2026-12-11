@@ -27,8 +27,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 - .NET apps auto-install Git + the required SDK via winget when missing, and publish **self-contained** win-x64.
 - **eQuotation** auto-installs Git, Python 3.11, and NSSM via winget when missing (if winget fails for NSSM, install it manually and ensure `nssm` is on PATH).
 - **ABS_System** deploys branch `main`.
-- **SqlAccountSync** clones GitLab repo `multiDBSync` (folder name differs), branch `master`, and requires `ASPNETCORE_URLS=http://0.0.0.0:5030` in `.env` so the Windows service binds to 5030.
-- **SqlAccountSync-SDK** clones branch `master` (same tip as API deploy; see `SqlAccountSync-SDK\README.md`).
+- **SqlAccountSync-SDK** (preferred): clones `multiDBSync` `master`, scheduled task on port 5030 — see `SqlAccountSync-SDK\README.md`. API/service deploy scripts are under `_retired\SqlAccountSync\`.
 - **MDB-T06:** prefer one SDK owner per PC (see `SqlAccountSync-SDK\README.md` and `eQuotation\README.md`). Remediation deferred 2026-11-30 until XR-T01 or an explicit owner choice.
 - **StudentPortal** listens on **5000** (API and the built site together). Vite dev port **5173** is only for `run.ps1`. Needs the .NET 10 SDK and Node.js. Does not use tenant bootstrap keys.
 
@@ -41,8 +40,8 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM; **includes Approval** at `/approval` |
 | ~~`ApprovalPO`~~ | retired | — | — | Moved into eQuotation. Rollback scripts under `_retired\ApprovalPO\`. Run `retire-ApprovalPO.cmd` to stop the old service. |
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
-| `SqlAccountSync` | `SqlAccountSync` | 5030 | `master` | Repo `multiDBSync`; nested `src\SqlAccountSync\SqlAccountSync.csproj`; .NET 8 |
-| `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live mode; see folder README |
+| `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live (preferred). Repo `multiDBSync` |
+| ~~`SqlAccountSync`~~ | retired | 5030 | `master` | Old Windows **service** / API mode. Rollback under `_retired\SqlAccountSync\` |
 | `StudentPortal` | `StudentPortal` | 5000 | `main` | Music Tuition Portal; `MusicTuitionPortal.Api.exe`; .NET 10. Dev UI port 5173 is not the service |
 
 ## Required `.env` keys
