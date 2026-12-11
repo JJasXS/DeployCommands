@@ -7,7 +7,7 @@ Double-click:
 
 Uses `validate-env.ps1` in this folder for the Notepad `.env` gate. Service name: **ProAcc_eQuotation** (port **8880**).
 
-**Includes Approval** at `/approval` (Purchase / Sales / Goods Receiving / Delivery Orders). Company databases are under **Settings** (`/admin/pricing-priority-rules`). If an old `ApprovalPO` Windows service is still running, stop it with `..\retire-ApprovalPO.cmd`.
+**Includes Approval** at `/approval` (Purchase / Sales / Goods Receiving / Delivery Orders). Company databases are under **Settings** (`/admin/pricing-priority-rules`). New `.env` templates set `SQLACC_SDK_GR_CUD_ENABLED` / `SQLACC_SDK_DO_CUD_ENABLED` to `true` so scan→GR/DO works. If an old `ApprovalPO` Windows service is still running, stop it with `..\retire-ApprovalPO.cmd`. Full cutover steps (verify script, Chainway, retire): eQuotation `approval/README.md` → **Server cutover checklist**. Chainway app source: `eQuotation/android/ChainwayC5` (set origin with `scripts/set-chainway-site-origin.ps1`).
 
 Set **`PUBLIC_SITE_NAME`** in `.env` to the Cloudflare / oneclickclouds subdomain label for that client (e.g. `equotehub` → `https://equotehub.oneclickclouds.com` for supplier RFQ emails). Or set full `SUPPLIER_PORTAL_BASE_URL` instead.
 
