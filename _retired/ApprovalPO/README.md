@@ -1,7 +1,11 @@
 # ApprovalPO deploy (retired)
 
-ApprovalPO is **retired**. Use **eQuotation** → `/approval` instead.
+Do **not** deploy ApprovalPO. Approvals live in **eQuotation** at `/approval`.
 
-These scripts remain only for emergency rollback. Prefer `DeployCommands\retire-ApprovalPO.cmd` to stop the old service.
+| Action | Script |
+|--------|--------|
+| Deploy approvals | `..\..\eQuotation\deploy-eQuotation-gitlab.cmd` |
+| Stop old ApprovalPO service | `..\..\retire-ApprovalPO.cmd` |
+| Emergency rollback only | scripts in this folder (`deploy-ApprovalPO-gitlab.cmd` + `validate-env.ps1`) |
 
-After a normal eQuotation deploy from `main`, do not run `deploy-ApprovalPO-*.cmd`.
+After a normal eQuotation deploy from `main`, do not run `deploy-ApprovalPO-*.cmd` unless you intentionally roll back.
