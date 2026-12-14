@@ -129,8 +129,15 @@ if errorlevel 8 (
 )
 if not exist "%DATA_DIR%" mkdir "%DATA_DIR%"
 
-echo [5/7] NSSM install...
-nssm install "%APP_NAME%" "py" "-%PYTHON_TAG% server.py --port %SITE_PORT%"
+echo [5/7] Python venv + NSSM install...
+REM The service runs as LocalSystem, which cannot resolve the per-user "py" launcher.
+REM A venv python.exe is a fixed path that works for any account.
+py -%PYTHON_TAG% -m venv "%APP_DIR%\.venv"
+if not exist "%APP_DIR%\.venv\Scripts\python.exe" (
+  echo ERROR: venv create failed.
+  goto :fail
+)
+nssm install "%APP_NAME%" "%APP_DIR%\.venv\Scripts\python.exe" "server.py --port %SITE_PORT%"
 if errorlevel 1 (
   echo ERROR: nssm install failed.
   goto :fail
