@@ -42,6 +42,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
 | `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live (preferred). Repo `multiDBSync` |
 | ~~`SqlAccountSync`~~ | retired | 5030 | `master` | Old Windows **service** / API mode. Rollback under `_retired\SqlAccountSync\` |
+| `ProAccLanding` | `ProAccLanding` | 8090 | `main` | Landing site; Python stdlib + NSSM; binds 127.0.0.1 only (HTTPS proxy in front); likes DB in `C:\Apps\ProAccLanding-data` |
 | `StudentPortal` | `StudentPortal` | 5000 | `main` | Music Tuition Portal; `MusicTuitionPortal.Api.exe`; .NET 10. Dev UI port 5173 is not the service |
 
 ## Required `.env` keys
