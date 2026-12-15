@@ -83,7 +83,7 @@ echo   AWS_REGION=ap-southeast-1
 echo   AWS_ACCESS_KEY_ID=...
 echo   AWS_SECRET_ACCESS_KEY=...
 echo   PUBLIC_SITE_NAME=your-site-name  ^(→ https://your-site-name.oneclickclouds.com^)
-echo   SQLACC_SDK_* + WRITE_PROVIDER=Sdk  (local COM; set SQLACC_SDK_PASSWORD)
+echo   SQL Account SDK defaults on in app ^(login from sdkConnections SM^)
 echo.
 echo Tip: AWS keys are usually the same for every client; TENANT_CODE / PUBLIC_SITE_NAME / FDB change.
 echo.
@@ -113,21 +113,8 @@ if exist "%APP_DIR%\.env" (
     echo PUBLIC_SITE_NAME=your-site-name
     echo # Or full URL instead: SUPPLIER_PORTAL_BASE_URL=https://your-site-name.oneclickclouds.com
     echo.
-    echo # SQL Account COM SDK feature flags
-    echo SQL_ACCOUNTING_WRITE_PROVIDER=Sdk
-    echo SQL_ACCOUNTING_QUOTATION_WRITE_PROVIDER=Sdk
-    echo SQL_ACCOUNTING_PR_WRITE_PROVIDER=Sdk
-    echo SQL_ACCOUNTING_PO_WRITE_PROVIDER=Sdk
-    echo SQL_ACCOUNTING_JO_WRITE_PROVIDER=Sdk
-    echo SQL_ACCOUNTING_BLOCK_REST_HTTP=true
-    echo SQL_ACCOUNTING_MASTER_READ_PROVIDER=Firebird
-    echo SQLACC_SDK_QUOTATION_CUD_ENABLED=true
-    echo SQLACC_SDK_PR_CUD_ENABLED=true
-    echo SQLACC_SDK_PO_CUD_ENABLED=true
-    echo SQLACC_SDK_JO_CUD_ENABLED=true
-    echo SQLACC_SDK_GR_CUD_ENABLED=true
-    echo SQLACC_SDK_DO_CUD_ENABLED=true
-    echo SQLACC_SDK_ALLOW_LIVE_COM=true
+    echo # SQL Account COM SDK: providers / ALLOW_LIVE_COM / CUD default on in app code
+    echo # Login: Secrets Manager proacc/tenant/{TENANT}/sdkConnections
   ) > "%ENV_PREP%"
   echo Prefill: new template created
 )
