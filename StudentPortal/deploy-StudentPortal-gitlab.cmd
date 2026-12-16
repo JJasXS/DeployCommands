@@ -18,7 +18,7 @@ REM   DatabaseProvider=Firebird
 REM   SqlAccount__DatabasePath
 REM   SqlAccount__DbUser
 REM   SqlAccount__DbPassword
-REM   Jwt__Secret
+REM   Jwt__Secret  (optional — leave blank; API creates jwt.key)
 REM
 REM Keep validate-env.ps1 and set-service-env.ps1 in the SAME folder as this .cmd
 REM =============================================================================

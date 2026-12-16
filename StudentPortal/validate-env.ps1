@@ -21,13 +21,13 @@ Get-Content -LiteralPath $Path | ForEach-Object {
     $map[$name] = $value
 }
 
+# Jwt__Secret may be blank: the API creates/persists jwt.key when empty (see JwtKey.Resolve).
 $required = @(
     "ASPNETCORE_URLS",
     "DatabaseProvider",
     "SqlAccount__DatabasePath",
     "SqlAccount__DbUser",
     "SqlAccount__DbPassword",
-    "Jwt__Secret",
     "VITE_API_URL"
 )
 
