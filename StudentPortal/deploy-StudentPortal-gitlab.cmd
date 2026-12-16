@@ -17,7 +17,8 @@ REM   SqlAccount__SdkEnabled=true + SdkUsername / SdkPassword / SdkDcfPath / Sdk
 REM No UseSdkFor* toggles, no SQL Account HTTP API keys. Jwt created automatically if omitted.
 REM DbHost/DbPort default to localhost:3050 when omitted.
 REM
-REM Keep validate-env.ps1 and set-service-env.ps1 in the SAME folder as this .cmd
+REM Keep validate-env.ps1 in the SAME folder as this .cmd.
+REM Runtime settings: copy .env beside the published exe (app loads it like ABS/autoEmailing).
 REM =============================================================================
 
 REM ------------ EDIT FOR EACH CLIENT ------------
@@ -94,8 +95,10 @@ if exist "%APP_DIR%\.env" (
 ) else (
   (
     echo # Estella - Firebird + SQL Account SDK
+    echo ASPNETCORE_ENVIRONMENT=Production
     echo ASPNETCORE_URLS=http://0.0.0.0:5000
     echo VITE_API_URL=/api
+    echo VITE_APP_NAME=Estella Music Academy
     echo CentreName=Estella Music Academy
     echo Cors__AllowedOrigins=https://portal.estellamusic.com,http://127.0.0.1:5000,http://localhost:5000
     echo DatabaseProvider=Firebird
@@ -258,25 +261,24 @@ if errorlevel 1 (
 echo Firewall allows TCP %HTTP_PORT%.
 
 REM =============================================================================
-REM STEP 3 -- Stop old service and free port 5000
+REM STEP 3 -- Stop old service and free port 5000 (same pattern as ABS / autoEmailing)
 REM =============================================================================
 echo.
 echo ========== STEP 3 / STOP ==========
 sc query "%APP_NAME%" >nul 2>&1
 if not errorlevel 1 (
   sc stop "%APP_NAME%" >nul 2>&1
-  ping -n 4 127.0.0.1 >nul
-  sc delete "%APP_NAME%" >nul 2>&1
-  ping -n 3 127.0.0.1 >nul
+  timeout /t 5 /nobreak >nul
 )
 taskkill /F /IM "%EXE_NAME%" >nul 2>&1
-ping -n 2 127.0.0.1 >nul
+sc delete "%APP_NAME%" >nul 2>&1
+timeout /t 3 /nobreak >nul
 
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr ":%HTTP_PORT% " ^| findstr LISTENING') do (
   echo Port %HTTP_PORT% is in use by PID %%P. Stopping that process.
   taskkill /F /PID %%P >nul 2>&1
 )
-ping -n 2 127.0.0.1 >nul
+timeout /t 2 /nobreak >nul
 
 REM =============================================================================
 REM STEP 4 -- Clone
@@ -292,6 +294,9 @@ if errorlevel 1 (
   exit /b 1
 )
 copy /Y "%ENV_PREP%" "%WORK_DIR%\.env" >nul
+REM index.html title uses %%VITE_APP_NAME%% - fill from CentreName when omitted from slim .env
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$p='%WORK_DIR%\.env'; $m=@{}; Get-Content -LiteralPath $p | ForEach-Object { if ($_ -match '^\s*#' -or $_ -notmatch '=') { return }; $i=$_.IndexOf('='); $m[$_.Substring(0,$i).Trim()]=$_.Substring($i+1).Trim() }; if ([string]::IsNullOrWhiteSpace($m['VITE_APP_NAME'])) { $n=$m['CentreName']; if ([string]::IsNullOrWhiteSpace($n)) { $n='Music Tuition Portal' }; Add-Content -LiteralPath $p -Value ('VITE_APP_NAME=' + $n); Write-Host ('Added VITE_APP_NAME=' + $n) }; if (-not $m.ContainsKey('ASPNETCORE_ENVIRONMENT') -or [string]::IsNullOrWhiteSpace($m['ASPNETCORE_ENVIRONMENT'])) { Add-Content -LiteralPath $p -Value 'ASPNETCORE_ENVIRONMENT=Production'; Write-Host 'Added ASPNETCORE_ENVIRONMENT=Production' }"
 
 REM =============================================================================
 REM STEP 5 -- Build the website, then publish the API
@@ -337,55 +342,58 @@ if not exist "%APP_DIR%\wwwroot\index.html" (
   pause
   exit /b 1
 )
-copy /Y "%ENV_PREP%" "%APP_DIR%\.env" >nul
+REM App loads .env beside the exe (same as ABS / autoEmailing) - no registry env injection.
+copy /Y "%WORK_DIR%\.env" "%APP_DIR%\.env" >nul
+if not exist "%APP_DIR%\.env" (
+  echo ERROR: failed to write %APP_DIR%\.env
+  pause
+  exit /b 1
+)
 
 REM =============================================================================
-REM STEP 6 -- Windows service
+REM STEP 6 -- Windows service (same pattern as ABS / autoEmailing / eScan)
 REM =============================================================================
 echo.
 echo ========== STEP 6 / SERVICE ==========
-sc create "%APP_NAME%" binPath= "%APP_DIR%\%EXE_NAME%" start= auto DisplayName= "Music Tuition Portal"
+sc create "%APP_NAME%" binPath= "\"%APP_DIR%\%EXE_NAME%\"" start= auto
 if errorlevel 1 (
   echo ERROR: sc create failed.
   pause
   exit /b 1
 )
 sc description "%APP_NAME%" "Music Tuition Portal on port %HTTP_PORT%"
-sc failure "%APP_NAME%" reset= 86400 actions= restart/5000/restart/5000/restart/5000
-sc config "%APP_NAME%" start= auto
+sc failure "%APP_NAME%" reset= 86400 actions= restart/60000/restart/60000/restart/60000 >nul 2>&1
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0set-service-env.ps1" -EnvPath "%ENV_PREP%" -ServiceName "%APP_NAME%"
-if errorlevel 1 (
-  echo ERROR: could not set service environment.
-  pause
-  exit /b 1
-)
+echo Starting service...
+sc start "%APP_NAME%"
+timeout /t 8 /nobreak >nul
 
-echo Starting service ^(Firebird/SDK cold start can exceed the 30s SCM timeout^)...
-sc start "%APP_NAME%" >nul 2>&1
-REM sc start may return 1053 while the process is still booting - poll RUNNING + HTTP.
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$svc='%APP_NAME%'; $url='http://127.0.0.1:%HTTP_PORT%/'; $deadline=(Get-Date).AddSeconds(120); $running=$false; do { $s=Get-Service -Name $svc -ErrorAction SilentlyContinue; if ($s -and $s.Status -eq 'Running') { $running=$true; break }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); if (-not $running) { Write-Host ('ERROR: service not RUNNING. State=' + $(if ($s) { $s.Status } else { 'missing' })); exit 1 }; Write-Host 'Service RUNNING. Waiting for HTTP...'; $ok=$false; do { try { $r=Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 5; if ($r.StatusCode -ge 200 -and $r.StatusCode -lt 500) { $ok=$true; break } } catch { }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); if (-not $ok) { Write-Host 'WARN: service is RUNNING but the page did not answer yet.'; Write-Host ('Check: sc query ' + $svc); exit 0 }; Write-Host ('Page answered on port %HTTP_PORT%.'); exit 0"
-if errorlevel 1 (
-  echo ERROR: service did not become ready. Check Firebird path/password and Event Viewer.
-  sc query "%APP_NAME%"
-  pause
-  exit /b 1
-)
+echo.
+echo ========== VERIFY ==========
+sc query "%APP_NAME%"
+echo.
+tasklist | findstr /I "%EXE_NAME%"
+echo.
+echo Listening on %HTTP_PORT%:
+netstat -ano | findstr ":%HTTP_PORT%"
+echo.
+if exist "%APP_DIR%\%EXE_NAME%" (echo EXE: OK) else (echo EXE: MISSING)
+if exist "%APP_DIR%\.env" (echo .env: OK) else (echo .env: MISSING)
 
 echo.
 echo ========== CLEANUP ==========
+cd /d C:\
 if exist "%WORK_DIR%" rmdir /s /q "%WORK_DIR%"
 
 echo.
 echo Done.
-echo   Site:    http://localhost:%HTTP_PORT%/
-echo   API:     http://localhost:%HTTP_PORT%/api
+echo   Site:    http://127.0.0.1:%HTTP_PORT%/
+echo   API:     http://127.0.0.1:%HTTP_PORT%/api
 echo   Service: %APP_NAME%
 echo   Files:   %APP_DIR%
 echo.
-echo Opening http://localhost:%HTTP_PORT%/
-start "" "http://localhost:%HTTP_PORT%/"
+echo Opening http://127.0.0.1:%HTTP_PORT%/
+start "" "http://127.0.0.1:%HTTP_PORT%/"
 pause
 endlocal
 exit /b 0
