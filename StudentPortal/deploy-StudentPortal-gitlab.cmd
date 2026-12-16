@@ -13,12 +13,12 @@ REM
 REM Required .env keys:
 REM   ASPNETCORE_URLS=http://0.0.0.0:5000
 REM   VITE_API_URL=/api
-REM     (same-origin; required for Cloudflare/public hosts — do NOT use 127.0.0.1)
+REM     (same-origin; required for Cloudflare/public hosts - do NOT use 127.0.0.1)
 REM   DatabaseProvider=Firebird
 REM   SqlAccount__DatabasePath / DbHost / DbPort / DbUser / DbPassword  (Firebird)
 REM   SqlAccount__SdkEnabled=true + SdkUsername / SdkPassword / SdkDcfPath / SdkDatabaseName
-REM   Jwt__Secret  (optional — leave blank; API creates jwt.key)
-REM No SQL Account HTTP API keys (AccessKey/SecretKey) — SDK + local Firebird only.
+REM   Jwt__Secret  (optional - leave blank; API creates jwt.key)
+REM No SQL Account HTTP API keys (AccessKey/SecretKey) - SDK + local Firebird only.
 REM
 REM Keep validate-env.ps1 and set-service-env.ps1 in the SAME folder as this .cmd
 REM =============================================================================
@@ -38,29 +38,33 @@ set "ENV_BACKUP=%TEMP%\StudentPortal.env.backup"
 set "FW_RULE_NAME=StudentPortal %HTTP_PORT%"
 REM ----------------------------------------------
 
-REM --- Auto-elevate (first window closes; a new Admin window opens) ---
-net session >nul 2>&1
-if errorlevel 1 (
-  echo.
-  echo This window is not Administrator.
-  echo Requesting UAC elevation -- click YES...
-  echo A NEW Admin window will open with cmd /k ^(stays open^).
-  echo.
-  (
-    echo Set sh = CreateObject^("Shell.Application"^)
-    echo sh.ShellExecute "cmd.exe", "/k cd /d ""%~dp0"" ^& call ""%~f0""", "%~dp0", "runas", 1
-  ) > "%TEMP%\elevate_studentportal_gl.vbs"
-  wscript //nologo "%TEMP%\elevate_studentportal_gl.vbs"
+REM Explorer "Run as administrator" uses cmd /c (window closes). Always re-launch with /k --stay.
+if /I not "%~1"=="--stay" (
+  net session >nul 2>&1
   if errorlevel 1 (
     echo.
-    echo ERROR: Could not request elevation.
-    echo Right-click this file -^> Run as administrator
+    echo This window is not Administrator.
+    echo Requesting UAC elevation -- click YES...
+    echo A NEW Admin window will open and stay open.
+    echo.
+    (
+      echo Set sh = CreateObject^("Shell.Application"^)
+      echo sh.ShellExecute "cmd.exe", "/k cd /d ""%~dp0"" ^& call ""%~f0"" --stay", "%~dp0", "runas", 1
+    ) > "%TEMP%\elevate_studentportal_gl.vbs"
+    wscript //nologo "%TEMP%\elevate_studentportal_gl.vbs"
+    if errorlevel 1 (
+      echo.
+      echo ERROR: Could not request elevation.
+      echo Right-click this file -^> Run as administrator
+      pause
+      exit /b 1
+    )
+    echo.
+    echo If no Admin window appeared, right-click this file and choose "Run as administrator".
     pause
-    exit /b 1
+    exit /b 0
   )
-  echo.
-  echo If no Admin window appeared, right-click this file and choose "Run as administrator".
-  pause
+  start "StudentPortal Deploy" cmd /k cd /d "%~dp0" ^& call "%~f0" --stay
   exit /b 0
 )
 
@@ -81,13 +85,13 @@ echo Fill these values, Save, then CLOSE Notepad:
 echo   ASPNETCORE_URLS=http://0.0.0.0:5000
 echo   VITE_API_URL=/api
 echo   SqlAccount__DatabasePath=C:\eStream\SQLAccounting\DB\ACC-ESTELLA-202612.FDB
-echo   SqlAccount__DbPassword=...   ^(Firebird SYSDBA — not SQL Account ADMIN^)
+echo   SqlAccount__DbPassword=...   ^(Firebird SYSDBA - not SQL Account ADMIN^)
 echo   SqlAccount__SdkEnabled=true
 echo   SqlAccount__SdkUsername=ADMIN
 echo   SqlAccount__SdkPassword=ADMIN
 echo   SqlAccount__SdkDcfPath=C:\eStream\SQLAccounting\Share\SQLACC.DCF
 echo   SqlAccount__SdkDatabaseName=ACC-ESTELLA-202612.FDB
-echo   Jwt__Secret=   ^(optional — leave blank^)
+echo   Jwt__Secret=   ^(optional - leave blank^)
 echo.
 echo SDK only: no SqlAccount__AccessKey / SecretKey ^(SQL Account HTTP API not used^).
 echo Site after deploy: http://127.0.0.1:5000/  ^(public: use Cloudflare to this host^)
@@ -103,7 +107,7 @@ if exist "%APP_DIR%\.env" (
   echo Prefill: copied from %ENV_BACKUP%
 ) else (
   (
-    echo # StudentPortal — Estella / SDK +(local Firebird). No SQL Account HTTP API keys.
+    echo # StudentPortal - Estella / SDK + local Firebird. No SQL Account HTTP API keys.
     echo ASPNETCORE_ENVIRONMENT=Production
     echo ASPNETCORE_URLS=http://0.0.0.0:5000
     echo VITE_API_URL=/api
