@@ -164,6 +164,7 @@ REM STEP 1 -- Tools
 REM =============================================================================
 echo.
 echo ========== STEP 1 / TOOLS ==========
+echo Checking Git...
 where git >nul 2>&1
 if errorlevel 1 (
   echo Installing Git...
@@ -179,22 +180,28 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo Git OK.
 
+REM Avoid %%ProgramFiles(x86)%% on an IF line - the "(" aborts the rest of the .cmd.
 set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
-if not exist "%DOTNET%" set "DOTNET=%ProgramFiles(x86)%\dotnet\dotnet.exe"
+if not exist "%DOTNET%" set "DOTNET=C:\Program Files (x86)\dotnet\dotnet.exe"
+echo Checking .NET SDK 10...
 "%DOTNET%" --list-sdks 2>nul | findstr /B "10." >nul
 if errorlevel 1 (
   echo Installing .NET SDK 10...
   winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
 )
 if not exist "%DOTNET%" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+if not exist "%DOTNET%" set "DOTNET=C:\Program Files (x86)\dotnet\dotnet.exe"
 if not exist "%DOTNET%" (
   echo ERROR: dotnet.exe not found after SDK install.
   pause
   exit /b 1
 )
 set "PATH=%ProgramFiles%\dotnet;%PATH%"
+echo .NET OK: %DOTNET%
 
+echo Checking Node.js...
 where node >nul 2>&1
 if errorlevel 1 (
   echo Installing Node.js...
