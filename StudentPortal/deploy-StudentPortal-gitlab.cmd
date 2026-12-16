@@ -361,21 +361,16 @@ if errorlevel 1 (
   exit /b 1
 )
 
-sc start "%APP_NAME%"
+echo Starting service ^(Firebird/SDK cold start can exceed the 30s SCM timeout^)...
+sc start "%APP_NAME%" >nul 2>&1
+REM sc start may return 1053 while the process is still booting - poll RUNNING + HTTP.
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$svc='%APP_NAME%'; $url='http://127.0.0.1:%HTTP_PORT%/'; $deadline=(Get-Date).AddSeconds(120); $running=$false; do { $s=Get-Service -Name $svc -ErrorAction SilentlyContinue; if ($s -and $s.Status -eq 'Running') { $running=$true; break }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); if (-not $running) { Write-Host ('ERROR: service not RUNNING. State=' + $(if ($s) { $s.Status } else { 'missing' })); exit 1 }; Write-Host 'Service RUNNING. Waiting for HTTP...'; $ok=$false; do { try { $r=Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 5; if ($r.StatusCode -ge 200 -and $r.StatusCode -lt 500) { $ok=$true; break } } catch { }; Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); if (-not $ok) { Write-Host 'WARN: service is RUNNING but the page did not answer yet.'; Write-Host ('Check: sc query ' + $svc); exit 0 }; Write-Host ('Page answered on port %HTTP_PORT%.'); exit 0"
 if errorlevel 1 (
-  echo ERROR: service did not start. Check the .env database path and password.
+  echo ERROR: service did not become ready. Check Firebird path/password and Event Viewer.
+  sc query "%APP_NAME%"
   pause
   exit /b 1
-)
-
-echo Waiting for http://127.0.0.1:%HTTP_PORT%/ ...
-ping -n 8 127.0.0.1 >nul
-powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:%HTTP_PORT%/' -TimeoutSec 20).StatusCode } catch { if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { exit 1 } }"
-if errorlevel 1 (
-  echo WARN: the service is installed but the page did not answer yet.
-  echo Check: sc query %APP_NAME%
-) else (
-  echo Page answered on port %HTTP_PORT%.
 )
 
 echo.
