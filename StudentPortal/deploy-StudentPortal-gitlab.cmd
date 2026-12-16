@@ -164,55 +164,77 @@ REM STEP 1 -- Tools
 REM =============================================================================
 echo.
 echo ========== STEP 1 / TOOLS ==========
+
+REM 32-bit elevated cmd maps ProgramFiles to x86 - use ProgramW6432 for real 64-bit paths.
+set "PF64=%ProgramW6432%"
+if not defined PF64 set "PF64=C:\Program Files"
+set "PATH=%SystemRoot%\System32;%SystemRoot%\System32\WindowsPowerShell\v1.0;%PF64%\Git\cmd;%PF64%\dotnet;%PF64%\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
+
+REM Winget is often only under the interactive user's WindowsApps folder.
+set "WINGET="
+where winget >nul 2>&1
+if not errorlevel 1 (
+  for /f "delims=" %%I in ('where winget 2^>nul') do if not defined WINGET set "WINGET=%%I"
+)
+if not defined WINGET if exist "%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe" set "WINGET=%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe"
+if defined WINGET (
+  echo Winget: %WINGET%
+) else (
+  echo Winget not on PATH - will use PowerShell installer for .NET when needed.
+)
+
 echo Checking Git...
 where git >nul 2>&1
 if errorlevel 1 (
   echo Installing Git...
-  winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements
+  if defined WINGET (
+    "%WINGET%" install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+  ) else (
+    echo ERROR: Git missing and winget unavailable. Install Git for Windows, then re-run.
+    pause
+    exit /b 1
+  )
 )
+set "PATH=%PF64%\Git\cmd;%PATH%"
 where git >nul 2>&1
 if errorlevel 1 (
-  set "PATH=%ProgramFiles%\Git\cmd;%PATH%"
-)
-where git >nul 2>&1
-if errorlevel 1 (
-  echo ERROR: Git not found. Close this window and open a new Admin window.
+  echo ERROR: Git not found after install.
   pause
   exit /b 1
 )
 echo Git OK.
 
-REM Resolve dotnet.exe. Never put "(x86)" on an IF line - CMD treats "(" as a block and aborts.
+REM Resolve 64-bit dotnet first. Never put "(x86)" on an IF line.
 set "DOTNET="
 set "DOTNET_X86=%SystemDrive%\Program Files (x86)\dotnet\dotnet.exe"
-if exist "%ProgramFiles%\dotnet\dotnet.exe" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+if exist "%PF64%\dotnet\dotnet.exe" set "DOTNET=%PF64%\dotnet\dotnet.exe"
 if not defined DOTNET (
   if exist "%DOTNET_X86%" set "DOTNET=%DOTNET_X86%"
 )
 echo Checking .NET SDK 10...
 if not defined DOTNET (
-  echo dotnet.exe not found. Installing .NET SDK 10...
-  winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
-  if exist "%ProgramFiles%\dotnet\dotnet.exe" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+  echo dotnet.exe not found under "%PF64%\dotnet". Installing .NET SDK 10...
+  call :InstallDotNetSdk10
+  if exist "%PF64%\dotnet\dotnet.exe" set "DOTNET=%PF64%\dotnet\dotnet.exe"
 )
 if not defined DOTNET (
   if exist "%DOTNET_X86%" set "DOTNET=%DOTNET_X86%"
 )
 if not defined DOTNET (
-  echo ERROR: dotnet.exe not found after SDK install.
+  echo ERROR: dotnet.exe still not found after install.
   pause
   exit /b 1
 )
-set "PATH=%ProgramFiles%\dotnet;%PATH%"
+set "PATH=%PF64%\dotnet;%PATH%"
 set "SDK_LIST=%TEMP%\studentportal-dotnet-sdks.txt"
-echo Running: dotnet --list-sdks
+echo Using: %DOTNET%
 call "%DOTNET%" --list-sdks > "%SDK_LIST%" 2>&1
 echo Listed SDKs:
 type "%SDK_LIST%"
 findstr /B /C:"10." "%SDK_LIST%" >nul
 if errorlevel 1 (
-  echo .NET SDK 10 not installed yet. Installing...
-  winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
+  echo .NET SDK 10 not listed. Installing...
+  call :InstallDotNetSdk10
   call "%DOTNET%" --list-sdks > "%SDK_LIST%" 2>&1
   type "%SDK_LIST%"
   findstr /B /C:"10." "%SDK_LIST%" >nul
@@ -228,15 +250,18 @@ echo Checking Node.js...
 where node >nul 2>&1
 if errorlevel 1 (
   echo Installing Node.js...
-  winget install --id OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements
+  if defined WINGET (
+    "%WINGET%" install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
+  ) else (
+    echo ERROR: Node.js missing and winget unavailable. Install Node LTS, then re-run.
+    pause
+    exit /b 1
+  )
 )
+set "PATH=%PF64%\nodejs;%PATH%"
 where node >nul 2>&1
 if errorlevel 1 (
-  set "PATH=%ProgramFiles%\nodejs;%PATH%"
-)
-where node >nul 2>&1
-if errorlevel 1 (
-  echo ERROR: Node.js not found. Close this window and open a new Admin window.
+  echo ERROR: Node.js not found after install.
   pause
   exit /b 1
 )
@@ -390,4 +415,23 @@ echo Opening http://localhost:%HTTP_PORT%/
 start "" "http://localhost:%HTTP_PORT%/"
 pause
 endlocal
+exit /b 0
+
+REM ---------------------------------------------------------------------------
+REM Install .NET SDK 10: prefer winget, else official PowerShell installer into PF64\dotnet.
+REM ---------------------------------------------------------------------------
+:InstallDotNetSdk10
+if defined WINGET (
+  echo Using winget for Microsoft.DotNet.SDK.10 ...
+  "%WINGET%" install --id Microsoft.DotNet.SDK.10 -e --source winget --accept-package-agreements --accept-source-agreements
+  if not errorlevel 1 goto :eof
+  echo Winget install failed or incomplete - trying PowerShell installer...
+)
+echo Downloading dotnet-install.ps1 for channel 10.0 into "%PF64%\dotnet" ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $s='%TEMP%\dotnet-install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $s; & $s -Channel 10.0 -InstallDir '%PF64%\dotnet'"
+if errorlevel 1 (
+  echo ERROR: PowerShell .NET install failed.
+  exit /b 1
+)
 exit /b 0
