@@ -182,24 +182,47 @@ if errorlevel 1 (
 )
 echo Git OK.
 
-REM Avoid %%ProgramFiles(x86)%% on an IF line - the "(" aborts the rest of the .cmd.
-set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
-if not exist "%DOTNET%" set "DOTNET=C:\Program Files (x86)\dotnet\dotnet.exe"
-echo Checking .NET SDK 10...
-"%DOTNET%" --list-sdks 2>nul | findstr /B "10." >nul
-if errorlevel 1 (
-  echo Installing .NET SDK 10...
-  winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
+REM Resolve dotnet.exe. Never put "(x86)" on an IF line - CMD treats "(" as a block and aborts.
+set "DOTNET="
+set "DOTNET_X86=%SystemDrive%\Program Files (x86)\dotnet\dotnet.exe"
+if exist "%ProgramFiles%\dotnet\dotnet.exe" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+if not defined DOTNET (
+  if exist "%DOTNET_X86%" set "DOTNET=%DOTNET_X86%"
 )
-if not exist "%DOTNET%" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
-if not exist "%DOTNET%" set "DOTNET=C:\Program Files (x86)\dotnet\dotnet.exe"
-if not exist "%DOTNET%" (
+echo Checking .NET SDK 10...
+if not defined DOTNET (
+  echo dotnet.exe not found. Installing .NET SDK 10...
+  winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
+  if exist "%ProgramFiles%\dotnet\dotnet.exe" set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+)
+if not defined DOTNET (
+  if exist "%DOTNET_X86%" set "DOTNET=%DOTNET_X86%"
+)
+if not defined DOTNET (
   echo ERROR: dotnet.exe not found after SDK install.
   pause
   exit /b 1
 )
 set "PATH=%ProgramFiles%\dotnet;%PATH%"
-echo .NET OK: %DOTNET%
+set "SDK_LIST=%TEMP%\studentportal-dotnet-sdks.txt"
+echo Running: dotnet --list-sdks
+call "%DOTNET%" --list-sdks > "%SDK_LIST%" 2>&1
+echo Listed SDKs:
+type "%SDK_LIST%"
+findstr /B /C:"10." "%SDK_LIST%" >nul
+if errorlevel 1 (
+  echo .NET SDK 10 not installed yet. Installing...
+  winget install --id Microsoft.DotNet.SDK.10 -e --accept-package-agreements --accept-source-agreements
+  call "%DOTNET%" --list-sdks > "%SDK_LIST%" 2>&1
+  type "%SDK_LIST%"
+  findstr /B /C:"10." "%SDK_LIST%" >nul
+  if errorlevel 1 (
+    echo ERROR: .NET SDK 10 still missing.
+    pause
+    exit /b 1
+  )
+)
+echo .NET OK.
 
 echo Checking Node.js...
 where node >nul 2>&1
