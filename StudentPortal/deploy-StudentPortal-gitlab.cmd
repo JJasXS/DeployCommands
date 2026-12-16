@@ -10,15 +10,12 @@ REM Ports:
 REM   5000  API + built website (this deploy). Open http://127.0.0.1:5000/
 REM   5173  Vite dev page only (run.ps1). Not used by this service.
 REM
-REM Required .env keys:
-REM   ASPNETCORE_URLS=http://0.0.0.0:5000
-REM   VITE_API_URL=/api
-REM     (same-origin; required for Cloudflare/public hosts - do NOT use 127.0.0.1)
-REM   DatabaseProvider=Firebird
-REM   SqlAccount__DatabasePath / DbHost / DbPort / DbUser / DbPassword  (Firebird)
+REM Required .env keys (minimal Estella template):
+REM   ASPNETCORE_URLS, VITE_API_URL=/api, DatabaseProvider=Firebird
+REM   SqlAccount__DatabasePath / DbUser / DbPassword
 REM   SqlAccount__SdkEnabled=true + SdkUsername / SdkPassword / SdkDcfPath / SdkDatabaseName
-REM   Jwt__Secret  (optional - leave blank; API creates jwt.key)
-REM No SQL Account HTTP API keys (AccessKey/SecretKey) - SDK + local Firebird only.
+REM No UseSdkFor* toggles, no SQL Account HTTP API keys. Jwt created automatically if omitted.
+REM DbHost/DbPort default to localhost:3050 when omitted.
 REM
 REM Keep validate-env.ps1 and set-service-env.ps1 in the SAME folder as this .cmd
 REM =============================================================================
@@ -82,21 +79,10 @@ REM STEP 0 -- Enter .env FIRST (Notepad). Deploy starts only after Save + Close.
 REM =============================================================================
 echo ========== STEP 0 / ENV ==========
 echo Fill these values, Save, then CLOSE Notepad:
-echo   ASPNETCORE_URLS=http://0.0.0.0:5000
-echo   VITE_API_URL=/api
-echo   SqlAccount__DatabasePath=C:\eStream\SQLAccounting\DB\ACC-ESTELLA-202612.FDB
-echo   SqlAccount__DbPassword=...   ^(Firebird SYSDBA - not SQL Account ADMIN^)
-echo   SqlAccount__SdkEnabled=true
-echo   SqlAccount__SdkUsername=ADMIN
-echo   SqlAccount__SdkPassword=ADMIN
-echo   SqlAccount__SdkDcfPath=C:\eStream\SQLAccounting\Share\SQLACC.DCF
-echo   SqlAccount__SdkDatabaseName=ACC-ESTELLA-202612.FDB
-echo   Jwt__Secret=   ^(optional - leave blank^)
+echo   SqlAccount__DatabasePath / DbPassword  ^(Firebird SYSDBA^)
+echo   SqlAccount__SdkUsername / SdkPassword / SdkDcfPath / SdkDatabaseName
 echo.
-echo SDK only: no SqlAccount__AccessKey / SecretKey ^(SQL Account HTTP API not used^).
-echo Site after deploy: http://127.0.0.1:5000/  ^(public: use Cloudflare to this host^)
-echo VITE_API_URL must be /api so browsers call the public host, not localhost.
-echo Swagger is off on the service. The page and /api are on port 5000.
+echo Site: http://127.0.0.1:5000/   VITE_API_URL must stay /api
 echo.
 
 if exist "%APP_DIR%\.env" (
@@ -107,18 +93,13 @@ if exist "%APP_DIR%\.env" (
   echo Prefill: copied from %ENV_BACKUP%
 ) else (
   (
-    echo # StudentPortal - Estella / SDK + local Firebird. No SQL Account HTTP API keys.
-    echo ASPNETCORE_ENVIRONMENT=Production
+    echo # Estella - Firebird + SQL Account SDK
     echo ASPNETCORE_URLS=http://0.0.0.0:5000
     echo VITE_API_URL=/api
-    echo VITE_APP_NAME=Estella Music Academy
-    echo VITE_CENTRE_NAME=Estella Music Academy
     echo CentreName=Estella Music Academy
     echo Cors__AllowedOrigins=https://portal.estellamusic.com,http://127.0.0.1:5000,http://localhost:5000
     echo DatabaseProvider=Firebird
     echo SqlAccount__DatabasePath=C:\eStream\SQLAccounting\DB\ACC-ESTELLA-202612.FDB
-    echo SqlAccount__DbHost=localhost
-    echo SqlAccount__DbPort=3050
     echo SqlAccount__DbUser=SYSDBA
     echo SqlAccount__DbPassword=masterkey
     echo SqlAccount__SdkEnabled=true
@@ -126,23 +107,6 @@ if exist "%APP_DIR%\.env" (
     echo SqlAccount__SdkPassword=ADMIN
     echo SqlAccount__SdkDcfPath=C:\eStream\SQLAccounting\Share\SQLACC.DCF
     echo SqlAccount__SdkDatabaseName=ACC-ESTELLA-202612.FDB
-    echo SqlAccount__UseSdkForCustomerReads=false
-    echo SqlAccount__UseSdkForUserReads=false
-    echo SqlAccount__UseSdkForInvoiceReads=false
-    echo SqlAccount__UseSdkForSalesOrderReads=false
-    echo SqlAccount__UseSdkForSalesOrderWrites=false
-    echo SqlAccount__SdkOnlyMode=false
-    echo Jwt__Secret=
-    echo Jwt__Issuer=MusicTuitionPortal
-    echo Jwt__Audience=MusicTuitionPortalUsers
-    echo Jwt__ExpiryHours=24
-    echo Branding__LogoPath=C:\StudentPortal\Uploads\branding
-    echo Auth__ShowLoginPicker=true
-    echo APP_MODE=prod
-    echo Billplz__Sandbox=true
-    echo Billplz__CallbackUrl=https://portal.estellamusic.com/api/payments/billplz/callback
-    echo Billplz__RedirectUrl=https://portal.estellamusic.com/api/payments/billplz/redirect
-    echo Billplz__FrontendReturnUrl=https://portal.estellamusic.com/parent/invoices
   ) > "%ENV_PREP%"
   echo Created a blank .env template ^(Estella + SDK^).
 )
