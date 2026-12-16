@@ -170,38 +170,42 @@ set "PF64=%ProgramW6432%"
 if not defined PF64 set "PF64=C:\Program Files"
 set "PATH=%SystemRoot%\System32;%SystemRoot%\System32\WindowsPowerShell\v1.0;%PF64%\Git\cmd;%PF64%\dotnet;%PF64%\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
 
-REM Winget is often only under the interactive user's WindowsApps folder.
+REM Winget is often only under the interactive user's WindowsApps folder (elevated Admin may differ).
 set "WINGET="
 where winget >nul 2>&1
 if not errorlevel 1 (
   for /f "delims=" %%I in ('where winget 2^>nul') do if not defined WINGET set "WINGET=%%I"
 )
 if not defined WINGET if exist "%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe" set "WINGET=%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe"
+if not defined WINGET if exist "%USERPROFILE%\AppData\Local\Microsoft\WindowsApps\winget.exe" set "WINGET=%USERPROFILE%\AppData\Local\Microsoft\WindowsApps\winget.exe"
+if not defined WINGET for /d %%D in ("%PF64%\WindowsApps\Microsoft.DesktopAppInstaller_*") do if exist "%%D\winget.exe" set "WINGET=%%D\winget.exe"
 if defined WINGET (
   echo Winget: %WINGET%
 ) else (
-  echo Winget not on PATH - will use PowerShell installer for .NET when needed.
+  echo Winget not found - will use direct download installers when needed.
 )
 
 echo Checking Git...
-where git >nul 2>&1
-if errorlevel 1 (
-  echo Installing Git...
-  if defined WINGET (
-    "%WINGET%" install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
-  ) else (
-    echo ERROR: Git missing and winget unavailable. Install Git for Windows, then re-run.
-    pause
-    exit /b 1
+set "GIT="
+if exist "%PF64%\Git\cmd\git.exe" set "GIT=%PF64%\Git\cmd\git.exe"
+if not defined GIT (
+  where git >nul 2>&1
+  if not errorlevel 1 (
+    for /f "delims=" %%I in ('where git 2^>nul') do if not defined GIT set "GIT=%%I"
   )
 )
-set "PATH=%PF64%\Git\cmd;%PATH%"
-where git >nul 2>&1
-if errorlevel 1 (
-  echo ERROR: Git not found after install.
+if not defined GIT (
+  echo git.exe not found under "%PF64%\Git\cmd". Installing Git...
+  call :InstallGit
+  if exist "%PF64%\Git\cmd\git.exe" set "GIT=%PF64%\Git\cmd\git.exe"
+)
+if not defined GIT (
+  echo ERROR: git.exe still not found after install.
   pause
   exit /b 1
 )
+set "PATH=%PF64%\Git\cmd;%PATH%"
+echo Using Git: %GIT%
 echo Git OK.
 
 REM Resolve 64-bit dotnet first. Never put "(x86)" on an IF line.
@@ -247,24 +251,34 @@ if errorlevel 1 (
 echo .NET OK.
 
 echo Checking Node.js...
-where node >nul 2>&1
-if errorlevel 1 (
-  echo Installing Node.js...
-  if defined WINGET (
-    "%WINGET%" install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
-  ) else (
-    echo ERROR: Node.js missing and winget unavailable. Install Node LTS, then re-run.
-    pause
-    exit /b 1
+set "NODE="
+if exist "%PF64%\nodejs\node.exe" set "NODE=%PF64%\nodejs\node.exe"
+if not defined NODE (
+  where node >nul 2>&1
+  if not errorlevel 1 (
+    for /f "delims=" %%I in ('where node 2^>nul') do if not defined NODE set "NODE=%%I"
   )
 )
-set "PATH=%PF64%\nodejs;%PATH%"
-where node >nul 2>&1
-if errorlevel 1 (
-  echo ERROR: Node.js not found after install.
+if not defined NODE (
+  echo node.exe not found under "%PF64%\nodejs". Installing Node.js LTS...
+  call :InstallNodeLts
+  if exist "%PF64%\nodejs\node.exe" set "NODE=%PF64%\nodejs\node.exe"
+)
+if not defined NODE (
+  echo ERROR: node.exe still not found after install.
   pause
   exit /b 1
 )
+set "PATH=%PF64%\nodejs;%PATH%"
+echo Using Node: %NODE%
+call "%NODE%" -v
+call "%PF64%\nodejs\npm.cmd" -v
+if errorlevel 1 (
+  echo ERROR: npm not working after Node install.
+  pause
+  exit /b 1
+)
+echo Node.js OK.
 
 echo Git, .NET 10, and Node.js are ready.
 
@@ -432,6 +446,44 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $s='%TEMP%\dotnet-install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $s; & $s -Channel 10.0 -InstallDir '%PF64%\dotnet'"
 if errorlevel 1 (
   echo ERROR: PowerShell .NET install failed.
+  exit /b 1
+)
+exit /b 0
+
+REM ---------------------------------------------------------------------------
+REM Install Git for Windows: prefer winget, else silent Git-64-bit.exe.
+REM ---------------------------------------------------------------------------
+:InstallGit
+if defined WINGET (
+  echo Using winget for Git.Git ...
+  "%WINGET%" install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
+  if exist "%PF64%\Git\cmd\git.exe" exit /b 0
+  echo Winget Git install incomplete - trying direct download...
+)
+echo Downloading Git for Windows installer ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $rel=Invoke-RestMethod -Uri 'https://api.github.com/repos/git-for-windows/git/releases/latest'; $asset=$rel.assets | Where-Object { $_.name -match '^Git-.*-64-bit\.exe$' } | Select-Object -First 1; if (-not $asset) { throw 'Git 64-bit asset not found' }; $msi=Join-Path $env:TEMP $asset.name; Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $msi; $p=Start-Process -FilePath $msi -ArgumentList '/VERYSILENT','/NORESTART','/NOCANCEL','/SP-','/CLOSEAPPLICATIONS' -Wait -PassThru; if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw ('Git installer exit ' + $p.ExitCode) }"
+if errorlevel 1 (
+  echo ERROR: Git direct install failed.
+  exit /b 1
+)
+exit /b 0
+
+REM ---------------------------------------------------------------------------
+REM Install Node.js LTS: prefer winget, else silent official x64 MSI into Program Files.
+REM ---------------------------------------------------------------------------
+:InstallNodeLts
+if defined WINGET (
+  echo Using winget for OpenJS.NodeJS.LTS ...
+  "%WINGET%" install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
+  if exist "%PF64%\nodejs\node.exe" exit /b 0
+  echo Winget Node install incomplete - trying MSI download...
+)
+echo Downloading Node.js LTS MSI ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $idx=Invoke-RestMethod -Uri 'https://nodejs.org/dist/index.json'; $lts=$idx | Where-Object { $_.lts -ne $false } | Select-Object -First 1; if (-not $lts) { throw 'No Node LTS in index' }; $ver=$lts.version.TrimStart('v'); $url=('https://nodejs.org/dist/v{0}/node-v{0}-x64.msi' -f $ver); $msi=Join-Path $env:TEMP ('node-v{0}-x64.msi' -f $ver); $dest='%PF64%\nodejs'; Write-Host ('Downloading ' + $url); Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $msi; $arg=('/i \"{0}\" /qn /norestart INSTALLDIR=\"{1}\"' -f $msi, $dest); $p=Start-Process -FilePath 'msiexec.exe' -ArgumentList $arg -Wait -PassThru; if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw ('Node MSI exit ' + $p.ExitCode) }"
+if errorlevel 1 (
+  echo ERROR: Node.js MSI install failed.
   exit /b 1
 )
 exit /b 0
