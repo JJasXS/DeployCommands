@@ -140,7 +140,7 @@ if errorlevel 1 (
 )
 
 REM A server deploy is always production: APP=dev shows login codes to anyone who asks.
-powershell -NoProfile -Command "$p='%ENV_PREP%'; $l=@(Get-Content -LiteralPath $p | Where-Object { $_ -notmatch '^\s*(APP|FLASK_ENV|EQ_ENV|FLASK_DEBUG)\s*=' }) + 'APP=prod'; [IO.File]::WriteAllLines($p, [string[]]$l)"
+powershell -NoProfile -Command "$p='%ENV_PREP%'; $l=@(Get-Content -LiteralPath $p -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*(APP|FLASK_ENV|EQ_ENV|FLASK_DEBUG)\s*=' }) + 'APP=prod'; [IO.File]::WriteAllLines($p, [string[]]$l)"
 if errorlevel 1 (
   echo ERROR: could not set APP=prod in the prepared .env.
   goto :fail
