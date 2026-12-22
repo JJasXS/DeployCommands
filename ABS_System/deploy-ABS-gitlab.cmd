@@ -12,6 +12,8 @@ REM   TENANT_BOOTSTRAP_API_URL
 REM   AWS_REGION
 REM   AWS_ACCESS_KEY_ID
 REM   AWS_SECRET_ACCESS_KEY
+REM   Firebird__User
+REM   Firebird__Password
 REM
 REM Keep validate-env.ps1 in the SAME folder as this .cmd
 REM =============================================================================
@@ -77,6 +79,8 @@ echo   TENANT_BOOTSTRAP_API_URL=https://...execute-api.../proacc-tenant-config-a
 echo   AWS_REGION=ap-southeast-1
 echo   AWS_ACCESS_KEY_ID=...
 echo   AWS_SECRET_ACCESS_KEY=...
+echo   Firebird__User=...        ^(required: no default login any more^)
+echo   Firebird__Password=...    ^(required^)
 echo.
 echo Tip: AWS keys are usually the same for every client; only TENANT_CODE changes.
 echo.
@@ -99,9 +103,9 @@ if exist "%APP_DIR%\.env" (
     echo AWS_REGION=ap-southeast-1
     echo AWS_ACCESS_KEY_ID=
     echo AWS_SECRET_ACCESS_KEY=
-    echo # Optional Local Safe Mode Firebird login:
-    echo # Firebird__User=SYSDBA
-    echo # Firebird__Password=
+    echo # Required: Firebird login ^(ABS-T04 removed the SYSDBA/masterkey default^)
+    echo Firebird__User=
+    echo Firebird__Password=
   ) > "%ENV_PREP%"
   echo Prefill: new template created
 )
@@ -122,7 +126,7 @@ if not exist "%ENV_VALIDATOR%" (
 powershell -NoProfile -ExecutionPolicy Bypass -File "%ENV_VALIDATOR%" -EnvPath "%ENV_PREP%"
 if errorlevel 1 (
   echo.
-  echo .env is incomplete. Fix the 4 values and run this script again.
+  echo .env is incomplete. Fix the missing values and run this script again.
   goto :fail
 )
 

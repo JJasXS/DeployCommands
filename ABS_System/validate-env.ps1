@@ -17,7 +17,8 @@ Get-Content -LiteralPath $EnvPath | ForEach-Object {
     }
 }
 
-$need = @('TENANT_CODE', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY')
+# Firebird__User / Firebird__Password: required since ABS-T04 (no automatic SYSDBA/masterkey fallback)
+$need = @('TENANT_CODE', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'Firebird__User', 'Firebird__Password')
 $bad = @()
 foreach ($k in $need) {
     if (-not $map.ContainsKey($k) -or [string]::IsNullOrWhiteSpace($map[$k])) {
