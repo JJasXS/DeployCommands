@@ -38,7 +38,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | `ProAccScanner` | `ProAccScanner` | 8443 | `main` | eScan / `FirebirdWeb.exe` |
 | `ABS_System` | `ABS_System` | 8080 | `main` | e-Booking |
 | `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM; **includes Approval** at `/approval` |
-| ~~`ApprovalPO`~~ | retired | — | — | Moved into eQuotation. Rollback scripts under `_retired\ApprovalPO\`. Run `retire-ApprovalPO.cmd` to stop the old service. |
+| ~~`ApprovalPO`~~ | retired | — | — | Moved into eQuotation. Rollback scripts under `_retired\ApprovalPO\`. Old-service removal script: `_retired\ApprovalPO\retire-ApprovalPO.cmd` (service already gone). |
 | `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
 | `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live (preferred). Repo `multiDBSync` |
 | ~~`SqlAccountSync`~~ | retired | 5030 | `master` | Old Windows **service** / API mode. Rollback under `_retired\SqlAccountSync\` |

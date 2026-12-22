@@ -371,7 +371,7 @@ echo.
 echo Sign in through your HTTPS address. Production does not allow sign-in over plain http.
 echo Approval: http://localhost:%FLASK_PORT%/approval  ^(Purchase / Sales / Receiving / Delivery^)
 echo Databases / Settings: http://localhost:%FLASK_PORT%/admin/pricing-priority-rules
-echo If old ApprovalPO service is still installed, run DeployCommands\retire-ApprovalPO.cmd
+echo If old ApprovalPO service is still installed, run DeployCommands\_retired\ApprovalPO\retire-ApprovalPO.cmd
 echo Logs:     %APP_DIR%\service-error.log
 echo Hotfix:  %APP_DIR%\deploy\windows\restart-equotation.cmd ^(no Admin after grant^)
 echo.

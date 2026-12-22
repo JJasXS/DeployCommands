@@ -130,6 +130,9 @@ if not exist "%ENV_FILE%" (
     echo # ProAcc Landing CMS settings -- saved outside the app folder, kept across deploys.
     echo # PROACC_HOSTS: public hostname^(s^), comma-separated, no spaces, no wildcard.
     echo PROACC_HOSTS=
+    echo # Test install on plain http ^(for example http://localhost:8090^): set PROACC_HOSTS=localhost and keep the next line.
+    echo # Remove it once an HTTPS proxy and a real hostname are in place.
+    echo PROACC_ALLOW_HTTP=1
     echo PROACC_TENANT_CODE=LANDING
     echo AWS_REGION=ap-southeast-1
     echo AWS_ACCESS_KEY_ID=
@@ -181,7 +184,7 @@ nssm set "%APP_NAME%" AppParameters "-m waitress --listen=127.0.0.1:%SITE_PORT% 
 nssm set "%APP_NAME%" AppDirectory "%APP_DIR%"
 nssm set "%APP_NAME%" AppStdout "%DATA_DIR%\service-output.log"
 nssm set "%APP_NAME%" AppStderr "%DATA_DIR%\service-error.log"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0prepare-env.ps1" -EnvPath "%ENV_FILE%" -Action service -Service "%APP_NAME%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0prepare-env.ps1" -EnvPath "%ENV_FILE%" -Action service -DataDir "%DATA_DIR%" -Service "%APP_NAME%"
 if errorlevel 1 goto :fail
 nssm set "%APP_NAME%" AppExit Default Restart
 nssm set "%APP_NAME%" AppRestartDelay 5000
