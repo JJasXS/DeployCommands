@@ -39,7 +39,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 | `ABS_System` | `ABS_System` | 8080 | `main` | e-Booking |
 | `eQuotation` | `ProAcc_eQuotation` | 8880 | `main` | Python + NSSM; **includes Approval** at `/approval` |
 | ~~`ApprovalPO`~~ | retired | — | — | Moved into eQuotation. Rollback scripts under `_retired\ApprovalPO\`. Old-service removal script: `_retired\ApprovalPO\retire-ApprovalPO.cmd` (service already gone). |
-| `autoEmailing` | `SQL Accounting Email Worker` | (none) | `main` | Background worker |
+| ~~`autoEmailing`~~ | retired | — | — | Replaced by eQuotation > Auto Emailing (Outstanding Sales Order). Scripts under `_retired\autoEmailing\`. Service `SQL Accounting Email Worker` stopped and disabled (remove with `sc delete` if no longer needed). |
 | `SqlAccountSync-SDK` | scheduled task `SqlAccountSync-SDK` | 5030 | `master` | SDK live (preferred). Repo `multiDBSync` |
 | ~~`SqlAccountSync`~~ | retired | 5030 | `master` | Old Windows **service** / API mode. Rollback under `_retired\SqlAccountSync\` |
 | `ProAccLanding` | `ProAccLanding` | 8090 | `main` | Landing site; Python stdlib + NSSM; binds 127.0.0.1 only (HTTPS proxy in front); likes DB in `C:\Apps\ProAccLanding-data` |
@@ -57,8 +57,6 @@ Most apps also need:
 - `AWS_REGION`
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
-
-autoEmailing requires `TENANT_CODE` and `TENANT_BOOTSTRAP_API_URL` (AWS keys and schedule optional).
 
 `TenantBootstrap__AwsApiBaseUrl` is accepted instead of `TENANT_BOOTSTRAP_API_URL` if you prefer the .NET env naming.
 
