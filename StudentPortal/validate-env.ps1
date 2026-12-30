@@ -21,15 +21,16 @@ Get-Content -LiteralPath $Path | ForEach-Object {
     $map[$name] = $value
 }
 
-# Jwt__Secret may be blank: the API creates/persists jwt.key when empty (see JwtKey.Resolve).
-$required = @(
-    "ASPNETCORE_URLS",
-    "DatabaseProvider",
-    "SqlAccount__DatabasePath",
-    "SqlAccount__DbUser",
-    "SqlAccount__DbPassword",
-    "VITE_API_URL"
-)
+# Jwt__ keys are not needed: the API creates/persists jwt.key (see JwtKey.Resolve).
+# Tenant mode: TENANT_CODE set -> the API fills the database and SDK settings from
+# TENANT_CONFIG and Secrets Manager at startup, so the SqlAccount__ keys are optional.
+$tenantMode = $map.ContainsKey("TENANT_CODE") -and -not [string]::IsNullOrWhiteSpace($map["TENANT_CODE"])
+$required = @("ASPNETCORE_URLS", "VITE_API_URL")
+if ($tenantMode) {
+    $required += "TENANT_BOOTSTRAP_API_URL"
+} else {
+    $required += @("DatabaseProvider", "SqlAccount__DatabasePath", "SqlAccount__DbUser", "SqlAccount__DbPassword")
+}
 
 $missing = @()
 foreach ($key in $required) {

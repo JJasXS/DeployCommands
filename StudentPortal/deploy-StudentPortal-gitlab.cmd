@@ -13,8 +13,12 @@ REM
 REM Required .env keys (minimal Estella template):
 REM   ASPNETCORE_URLS, VITE_API_URL=/api, DatabaseProvider=Firebird
 REM   SqlAccount__DatabasePath / DbUser / DbPassword
-REM   SqlAccount__SdkEnabled=true + SdkUsername / SdkPassword / SdkDcfPath / SdkDatabaseName
-REM No UseSdkFor* toggles, no SQL Account HTTP API keys. Jwt created automatically if omitted.
+REM   SqlAccount__SdkEnabled=true + SdkUsername / SdkPassword / SdkDcfPath
+REM   (SdkDatabaseName is taken from the DatabasePath file name; no Jwt__ keys needed)
+REM Tenant mode (instead of the SqlAccount__ keys): TENANT_CODE=TNT10003 +
+REM   TENANT_BOOTSTRAP_API_URL + AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+REM   The API then reads database and SDK settings from TENANT_CONFIG and Secrets Manager.
+REM No UseSdkFor* toggles, no SQL Account HTTP API keys. Jwt created automatically.
 REM DbHost/DbPort default to localhost:3050 when omitted.
 REM
 REM Keep validate-env.ps1 in the SAME folder as this .cmd.
@@ -81,7 +85,8 @@ REM ============================================================================
 echo ========== STEP 0 / ENV ==========
 echo Fill these values, Save, then CLOSE Notepad:
 echo   SqlAccount__DatabasePath / DbPassword  ^(Firebird SYSDBA^)
-echo   SqlAccount__SdkUsername / SdkPassword / SdkDcfPath / SdkDatabaseName
+echo   SqlAccount__SdkUsername / SdkPassword / SdkDcfPath
+echo   ^(or, for tenant mode: TENANT_CODE + TENANT_BOOTSTRAP_API_URL + AWS keys^)
 echo.
 echo Site: http://127.0.0.1:5000/   VITE_API_URL must stay /api
 echo.
@@ -98,7 +103,6 @@ if exist "%APP_DIR%\.env" (
     echo ASPNETCORE_ENVIRONMENT=Production
     echo ASPNETCORE_URLS=http://0.0.0.0:5000
     echo VITE_API_URL=/api
-    echo VITE_APP_NAME=Estella Music Academy
     echo CentreName=Estella Music Academy
     echo Cors__AllowedOrigins=https://portal.estellamusic.com,http://127.0.0.1:5000,http://localhost:5000
     echo DatabaseProvider=Firebird
@@ -109,7 +113,6 @@ if exist "%APP_DIR%\.env" (
     echo SqlAccount__SdkUsername=ADMIN
     echo SqlAccount__SdkPassword=ADMIN
     echo SqlAccount__SdkDcfPath=C:\eStream\SQLAccounting\Share\SQLACC.DCF
-    echo SqlAccount__SdkDatabaseName=ACC-ESTELLA-202612.FDB
   ) > "%ENV_PREP%"
   echo Created a blank .env template ^(Estella + SDK^).
 )

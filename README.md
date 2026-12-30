@@ -29,7 +29,7 @@ GitLab scripts use **HTTPS** (port 443). SSH `git@...` (port 22) is often blocke
 - **ABS_System** deploys branch `main`.
 - **SqlAccountSync-SDK** (preferred): clones `multiDBSync` `master`, scheduled task on port 5030 — see `SqlAccountSync-SDK\README.md`. API/service deploy scripts are under `_retired\SqlAccountSync\`.
 - **MDB-T06:** prefer one SDK owner per PC (see `SqlAccountSync-SDK\README.md` and `eQuotation\README.md`). Remediation deferred 2026-11-30 until XR-T01 or an explicit owner choice.
-- **StudentPortal** listens on **5000** (API and the built site together). Vite dev port **5173** is only for `run.ps1`. Needs the .NET 10 SDK and Node.js. Does not use tenant bootstrap keys.
+- **StudentPortal** listens on **5000** (API and the built site together). Vite dev port **5173** is only for `run.ps1`. Needs the .NET 10 SDK and Node.js. Optional tenant mode: set `TENANT_CODE` (for example `TNT10003`), `TENANT_BOOTSTRAP_API_URL` and the AWS keys, and the API reads its database and SDK login from `TENANT_CONFIG` and Secrets Manager at startup.
 
 ## Projects
 
@@ -60,4 +60,4 @@ Most apps also need:
 
 `TenantBootstrap__AwsApiBaseUrl` is accepted instead of `TENANT_BOOTSTRAP_API_URL` if you prefer the .NET env naming.
 
-StudentPortal uses its own keys: `ASPNETCORE_URLS` (`http://0.0.0.0:5000`), `VITE_API_URL` (`/api` same-origin — required for Cloudflare/public hosts), `DatabaseProvider`, `SqlAccount__DatabasePath`, `SqlAccount__DbUser`, `SqlAccount__DbPassword`, and `Jwt__Secret`. Optional live defaults in the deploy template: `SqlAccount__SdkDatabase=PORTAL.FDB`, `Branding__LogoPath`, `Auth__ShowLoginPicker=true`, and `APP_MODE=dev` (on-screen OTP when SMTP is unset).
+StudentPortal uses its own keys: `ASPNETCORE_URLS` (`http://0.0.0.0:5000`), `VITE_API_URL` (`/api` same-origin — required for Cloudflare/public hosts), `DatabaseProvider`, `SqlAccount__DatabasePath`, `SqlAccount__DbUser`, and `SqlAccount__DbPassword` (these three are optional when `TENANT_CODE` is set). No `Jwt__` keys are needed. Optional live defaults in the deploy template: `SqlAccount__SdkDatabase=PORTAL.FDB`, `Branding__LogoPath`, `Auth__ShowLoginPicker=true`, and `APP_MODE=dev` (on-screen OTP when SMTP is unset).
